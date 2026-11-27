@@ -296,6 +296,10 @@ function availableActions(
             },
           ]
         : []),
+      // Suppression définitive : seulement après suspension du compte (particulier ou équipe).
+      ...(row.status === "Suspendu"
+        ? [{ id: "delete", label: "Supprimer définitivement le compte" }]
+        : []),
     ];
   if (resource === "deletions")
     return row.status === "À traiter"

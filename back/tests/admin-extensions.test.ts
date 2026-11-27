@@ -10,11 +10,31 @@ import { openDatabase } from "../database/connection.ts";
 import { createApi } from "../api/app.ts";
 import { DEMO_PASSWORD } from "../api/auth.ts";
 import type { AdminList, AdminRecord } from "../../shared/admin.ts";
+import { mailDelivers } from "../api/mail.ts";
 import type { AuthUser } from "../../shared/account.ts";
 import type { Animal, EmergencySheet } from "../../shared/models.ts";
 
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+test("Envoi réel des e-mails : fournisseur configuré uniquement", () => {
+  const keys = ["MAIL_PROVIDER", "SMTP_HOST", "RESEND_API_KEY", "ANIVAYA_TESTING_PREVIEW"] as const;
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    for (const k of keys) delete process.env[k];
+    assert.equal(mailDelivers(), false, "boîte locale de développement");
+    process.env.SMTP_HOST = "smtp.test.invalid";
+    assert.equal(mailDelivers(), true);
+    process.env.MAIL_PROVIDER = "disabled";
+    assert.equal(mailDelivers(), false);
+    process.env.MAIL_PROVIDER = "resend";
+    assert.equal(mailDelivers(), false, "clé Resend absente");
+    process.env.RESEND_API_KEY = "re_test";
+    assert.equal(mailDelivers(), true);
+  } finally {
+    for (const k of keys) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
+  }
+});
 
 test("Administration : invitations, suppressions, fiches publiques, imports, sécurité et justificatifs", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "anivaya-admin-ext-")),
@@ -117,6 +137,128 @@ test("Administration : invitations, suppressions, fiches publiques, imports, sé
   });
 
   await t.test(
+    "sans e-mail, le lien d’invitation est rendu une fois à l’administration",
+    async () => {
+      const previous = process.env.MAIL_PROVIDER;
+      process.env.MAIL_PROVIDER = "disabled";
+      try {
+        const invitation = await json<AdminRecord>(
+          "/admin/team",
+          "POST",
+          { email: "nomail@example.test", role: "Support" },
+          admin.cookie,
+          201,
+        );
+        const token = invitation.invitationLink?.match(/#invitation\/([a-f0-9]{64})$/)?.[1];
+        assert.ok(token, "lien d’invitation attendu");
+        assert.equal(invitation.accountExists, false);
+        // Le lien seul permet de connaître l’adresse invitée et le rôle, avant connexion.
+        const preview = await json<{ email: string; role: string }>(`/public/invitation/${token}`);
+        assert.equal(preview.email, "nomail@example.test");
+        assert.equal(preview.role, "Support");
+        assert.equal((preview as { accountExists?: boolean }).accountExists, false);
+        assert.equal((await req(`/public/invitation/${"0".repeat(64)}`)).status, 400);
+        assert.equal((await req("/public/invitation/pas-un-jeton")).status, 400);
+        assert.match(invitation.note ?? "", /transmis directement/);
+        // La liste ne réexpose jamais le lien.
+        assert.ok(!(await list("team")).items.some((m) => m.invitationLink));
+        const renewed = await act("team", invitation, "renew");
+        const renewedToken = renewed.invitationLink?.match(/#invitation\/([a-f0-9]{64})$/)?.[1];
+        assert.ok(renewedToken && renewedToken !== token);
+        const invitee = await register("nomail@example.test");
+        assert.equal((await req("/account/invitation", "POST", { token }, invitee.cookie)).status, 400);
+        const accepted = await req("/account/invitation", "POST", { token: renewedToken }, invitee.cookie);
+        assert.equal(accepted.status, 200);
+        assert.equal((await accepted.json() as AuthUser).adminRole, "Support");
+      } finally {
+        if (previous === undefined) delete process.env.MAIL_PROVIDER;
+        else process.env.MAIL_PROVIDER = previous;
+      }
+    },
+  );
+
+  await t.test(
+    "inviter un compte existant conserve ses identifiants et son identité",
+    async () => {
+      const email = "existing-team@example.test";
+      const existing = await register(email);
+      const invitation = await json<AdminRecord>("/admin/team", "POST", { email, role: "Support" }, admin.cookie, 201);
+      assert.equal(invitation.accountExists, true);
+      const token = invitation.invitationLink!.split("#invitation/")[1];
+      assert.equal((await json<{ accountExists: boolean }>(`/public/invitation/${token}`)).accountExists, true);
+      const session = await login(email);
+      assert.equal(session.user.id, existing.user.id, "l’invitation ne recrée pas le compte");
+      assert.equal((await req("/account/invitation", "POST", { token }, regular.cookie)).status, 403);
+      const accepted = await json<AuthUser>("/account/invitation", "POST", { token }, session.cookie);
+      assert.equal(accepted.id, existing.user.id);
+      assert.equal(accepted.adminRole, "Support");
+      assert.equal((await login(email)).user.id, existing.user.id, "le mot de passe reste inchangé");
+    },
+  );
+
+  await t.test(
+    "un compte n’est supprimé définitivement qu’une fois suspendu",
+    async () => {
+      const person = await register("asupprimer@example.test");
+      const find = async () =>
+        (await list("users", "?pageSize=100")).items.find((u) => u.id === person.user.id);
+      const active = (await find())!;
+      // Actif : la suppression définitive est refusée.
+      await act("users", active, "delete", {}, 409);
+      const suspended = await act("users", active, "save", { status: "Suspendu" });
+      assert.equal(suspended.status, "Suspendu");
+      await act("users", suspended, "delete", {}, 204);
+      assert.equal(await find(), undefined);
+      // L’ancien compte ne peut plus se connecter.
+      assert.equal(
+        (await req("/auth/login", "POST", { email: "asupprimer@example.test", password: DEMO_PASSWORD })).status,
+        401,
+      );
+    },
+  );
+
+  await t.test(
+    "le mot de passe se change depuis le profil, sans e-mail",
+    async () => {
+      const person = await register("mdp-change@example.test");
+      const other = await session("/auth/login", { email: "mdp-change@example.test", password: DEMO_PASSWORD });
+      const change = (body: Record<string, string>) => req("/account/password", "POST", body, person.cookie);
+      const next = "Nouveau-Mdp-2026!";
+      assert.equal((await change({ password: "faible", confirmPassword: "faible" })).status, 400);
+      assert.equal((await change({ password: next, confirmPassword: "autre" })).status, 400);
+      assert.equal((await change({ password: DEMO_PASSWORD, confirmPassword: DEMO_PASSWORD })).status, 400, "identique à l’actuel");
+      assert.equal((await change({ password: next, confirmPassword: next })).status, 204);
+      // Sans session, le changement est impossible.
+      assert.equal((await req("/account/password", "POST", { password: next, confirmPassword: next })).status, 401);
+      // La session qui a changé le mot de passe reste ouverte, l’autre est fermée.
+      assert.ok(await (await req("/auth/session", "GET", undefined, person.cookie)).json());
+      assert.equal(await (await req("/auth/session", "GET", undefined, other.cookie)).json(), null);
+      assert.equal((await req("/auth/login", "POST", { email: "mdp-change@example.test", password: DEMO_PASSWORD })).status, 401);
+      assert.equal((await req("/auth/login", "POST", { email: "mdp-change@example.test", password: next })).status, 200);
+      // Les comptes de démonstration gardent leur mot de passe affiché.
+      assert.equal(
+        (await req("/account/password", "POST", { password: next, confirmPassword: next }, regular.cookie)).status,
+        409,
+      );
+    },
+  );
+
+  await t.test(
+    "un membre suspendu de l’équipe peut être supprimé définitivement",
+    async () => {
+      const team = () => list("team", "?pageSize=100");
+      const member = (await team()).items.find((m) => m.email === "nomail@example.test" && !m.invitation)!;
+      assert.ok(member, "membre issu de l’invitation sans e-mail");
+      await act("team", member, "delete", {}, 409);
+      const suspended = await act("team", member, "save", { status: "Suspendu", role: member.role });
+      assert.equal(suspended.status, "Suspendu");
+      await act("team", suspended, "delete", {}, 204);
+      assert.ok(!(await team()).items.some((m) => m.email === "nomail@example.test"));
+      assert.ok(!(await list("users", "?pageSize=100")).items.some((u) => u.email === "nomail@example.test"));
+    },
+  );
+
+  await t.test(
     "une invitation exige la confirmation du lien reçu",
     async () => {
       const invitation = await json<AdminRecord>(
@@ -128,6 +270,8 @@ test("Administration : invitations, suppressions, fiches publiques, imports, sé
       );
       assert.equal(invitation.status, "Invité");
       assert.equal(invitation.invitation, true);
+      // Sans fournisseur d’e-mail (boîte locale des tests), le lien est aussi rendu à l’admin.
+      assert.match(invitation.invitationLink ?? "", /#invitation\/[a-f0-9]{64}$/);
       await json(
         "/admin/team",
         "POST",

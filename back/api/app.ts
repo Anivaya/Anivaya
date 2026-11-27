@@ -26,6 +26,7 @@ import type { SharedAccess } from "./shared-access.ts";
 import { ApiError, text, clientAddress } from "./validation.ts";
 import { rateLimiter } from "./rate-limit.ts";
 import { legalContent } from "./config.ts";
+import { mailDelivers } from "./mail.ts";
 import { aiImportAvailable, emailFormsAvailable, testingPreview, previewBlocksEmailRoute } from "./preview.ts";
 import { translationCatalogue } from "../../shared/translations/catalogue.ts";
 import { downloadName } from "../../shared/document-file.ts";
@@ -142,7 +143,7 @@ const open = router<RequestContext>();
 open.get("/api/health", () => ({ status: "ok" }));
 open.get("/api/public/settings", () => ({
   legal: legalContent(), emailFormsAvailable: emailFormsAvailable(),
-  aiImportAvailable: aiImportAvailable(), testingPreview: testingPreview(),
+  aiImportAvailable: aiImportAvailable(), testingPreview: testingPreview(), mailDelivery: mailDelivers(),
 }) satisfies import("../../shared/public-settings.ts").PublicSettings);
 open.get("/api/public/legal", () => legalContent());
 /** Catalogues sérialisés une seule fois : ils ne changent qu’avec le code. */
@@ -247,6 +248,10 @@ open.post(
     requireAdmin(admin).contact(await body(), auth?.current(request)),
   201,
 );
+// Invitation d’équipe lue depuis son lien personnel (adresse invitée et rôle), avant connexion.
+open.get("/api/public/invitation/:token", ({ admin, params }) =>
+  requireAdmin(admin).invitationPreview(params[0]),
+);
 // Signalement d’une fiche publique depuis son lien ; la session, si elle existe, identifie l’auteur.
 open.post(
   "/api/public/emergency/:token/report",
@@ -317,6 +322,10 @@ api.delete(
     social?.removePerson(account!.id);
   },
 );
+// Depuis la gestion de profil : changement direct, avec le mot de passe actuel (sans e-mail).
+api.post("/api/account/password", async ({ auth, account, request, body }) => {
+  await requireAuth(auth).changePassword(request, account!, await body());
+});
 // Depuis la gestion de profil : lien de changement de mot de passe envoyé à sa propre adresse.
 api.post("/api/account/password-reset", async ({ auth, account, request }) => {
   const sessions = requireAuth(auth);
@@ -974,6 +983,8 @@ export function createApi(
       const address = clientAddress(request);
       if (request.method === "POST" && url.pathname === "/api/public/contact")
         limits.consume("contact", address, 5, 15 * 60_000);
+      if (request.method === "GET" && url.pathname.startsWith("/api/public/invitation/"))
+        limits.consume("invitation-preview", address, 30, 15 * 60_000);
       if (request.method === "POST" && /^\/api\/public\/emergency\/[^/]+\/report$/.test(url.pathname))
         limits.consume("public-report", address, 10, 15 * 60_000);
       let parsedBody: Promise<Input> | undefined;
@@ -1028,6 +1039,8 @@ export function createApi(
         throw new ApiError(401, "Connectez-vous pour accéder à votre espace.");
       if (account && !["GET", "HEAD", "OPTIONS"].includes(request.method || ""))
         limits.consume("account-write", account.id, 120, 60_000);
+      if (account && request.method === "POST" && url.pathname === "/api/account/password")
+        limits.consume("password-change", account.id, 10, 15 * 60_000);
       if (account && request.method === "POST" && url.pathname === "/api/account/invitation")
         limits.consume("invitation", account.id, 10, 15 * 60_000);
       if (account && request.method === "POST" && url.pathname === "/api/imports/extract") {

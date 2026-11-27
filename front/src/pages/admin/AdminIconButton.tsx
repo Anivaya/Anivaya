@@ -5,6 +5,7 @@ import Icon from "../../shared/ui/Icon.tsx";
 export default function AdminIconButton({
   icon,
   label,
+  tooltip,
   danger = false,
   className = "",
   onClick,
@@ -12,6 +13,8 @@ export default function AdminIconButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: string;
   label: string;
+  /** Texte court de la bulle ; par défaut, le libellé sans la précision après « — ». */
+  tooltip?: string;
   danger?: boolean;
 }) {
   const tr = useText();
@@ -22,7 +25,7 @@ export default function AdminIconButton({
       type={props.type || "button"}
       className={`admin-icon-button ${danger ? "is-danger" : ""} ${className}`}
       aria-label={tr(label)}
-      title={tr(label)}
+      data-tooltip={tooltip ?? tr(label).split(" — ")[0]}
     >
       <Icon name={icon} />
     </button>

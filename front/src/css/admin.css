@@ -518,14 +518,22 @@ a.admin-stat:hover {
 .admin-dialog-heading h2 {
   font-size: 24px;
 }
-.admin-record-body dl > div {
-  display: flex;
-  gap: 16px;
-  padding: 7px 0;
+/* Fiche : une grille commune à toutes les lignes, pour que les valeurs restent alignées
+   quel que soit la longueur du libellé (« Invitation valable jusqu’au »). */
+.admin-record-body dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 24px;
   font-size: 14px;
 }
+.admin-record-body dl > div {
+  display: contents;
+}
+.admin-record-body dt,
+.admin-record-body dd {
+  padding: 7px 0;
+}
 .admin-record-body dt {
-  min-width: 110px;
   color: var(--muted);
 }
 .admin-record-body dd {
@@ -1651,4 +1659,23 @@ button.admin-stat:active {
 .admin-sort-button:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
+}
+
+/* Lien d’invitation affiché quand l’envoi d’e-mails est désactivé. */
+.admin-invitation-link label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 700;
+}
+.admin-invitation-link input {
+  width: 100%;
+  margin-top: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+.admin-invitation-status {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  color: var(--success, #2f7d4f);
+  font-size: 13px;
 }

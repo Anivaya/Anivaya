@@ -256,8 +256,16 @@
     > :is(.admin-icon-button, div:last-child) {
     flex-shrink: 0;
   }
+  .admin-record-body dl,
   .admin-record-body dl > div {
     display: block;
+  }
+  .admin-record-body dl > div {
+    padding: 7px 0;
+  }
+  .admin-record-body dt,
+  .admin-record-body dd {
+    padding: 0;
   }
   .admin-record-body dt {
     min-width: 0;

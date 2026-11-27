@@ -221,7 +221,10 @@ export default function AdminCollection({
           ? "asc"
           : "desc"
         : "none";
-    const sortLabel = `${tr(label)}: ${tr(state === "none" ? "trier par ordre croissant" : state === "asc" ? "trier par ordre décroissant" : "rétablir l’ordre normal")}`;
+    const sortAction = tr(state === "none" ? "trier par ordre croissant" : state === "asc" ? "trier par ordre décroissant" : "rétablir l’ordre normal");
+    const sortLabel = `${tr(label)}: ${sortAction}`;
+    // Bulle : l’action seule, sans le nom de la colonne.
+    const sortTooltip = sortAction.charAt(0).toUpperCase() + sortAction.slice(1);
     const sortIcon = state === "asc" ? "up" : state === "desc" ? "down" : "sort";
     function toggleSort() {
       const next = new URLSearchParams(query);
@@ -247,7 +250,8 @@ export default function AdminCollection({
         }
       >
         {resource === "users" ? (
-          <button type="button" className="admin-sort-button" aria-label={sortLabel} onClick={toggleSort}>
+          <button type="button" className="admin-sort-button" aria-label={sortLabel}
+            data-tooltip={sortTooltip} onClick={toggleSort}>
             <span>{tr(label)}</span>
             <Icon name={sortIcon} />
           </button>
@@ -256,6 +260,7 @@ export default function AdminCollection({
           <AdminIconButton
             icon={sortIcon}
             label={sortLabel}
+            tooltip={sortTooltip}
             onClick={toggleSort}
           />
         </span>}
@@ -628,6 +633,7 @@ export default function AdminCollection({
                               label={tr("Consulter {0}", [
                                 adminRecordTitle(resource, row, tr),
                               ])}
+                              tooltip={tr("Consulter")}
                               onClick={() => void openRecord(row)}
                             />
                             {(readOnly ? [] : actionsFor(resource, row, role))

@@ -73,7 +73,9 @@ async function hash(password: string, salt = randomBytes(16).toString("hex")) {
   return `${salt}:${key.toString("hex")}`;
 }
 function passwordValue(value: unknown) {
-  if (typeof value !== "string" || !value.length || value.length > 256)
+  if (typeof value !== "string" || !value.length)
+    throw new ApiError(400, "Saisissez votre mot de passe.", "password");
+  if (value.length > 256)
     throw new ApiError(
       400,
       "Saisissez un mot de passe de 256 caractères maximum.",
@@ -368,7 +370,7 @@ export function authentication(
     );
   }
   /** Crée un lien de réinitialisation (une heure, usage unique) et l’envoie au titulaire. */
-  async function sendPasswordReset(account: Account) {
+  async function sendPasswordReset(account: Account, invitationToken?: string) {
     const now = Date.now();
     db.prepare("DELETE FROM password_resets WHERE expires<?").run(now);
     // Une demande par minute et par compte suffit.
@@ -395,7 +397,7 @@ export function authentication(
       ].join("\n\n"),
       action: {
         label: "Choisir un nouveau mot de passe",
-        url: `${appUrl()}/#mot-de-passe/${token}`,
+        url: `${appUrl()}/#mot-de-passe/${token}${invitationToken ? `/invitation/${invitationToken}` : ""}`,
       },
     });
   }
@@ -493,7 +495,12 @@ export function authentication(
         .prepare("SELECT * FROM accounts WHERE email=?")
         .get<Account>(email);
       if (!account || isDemo(account)) return;
-      await sendPasswordReset(account);
+      // Le retour à l’invitation ne change pas les conditions de récupération du compte.
+      const invitationToken = typeof data.invitationToken === "string" && /^[a-f0-9]{64}$/.test(data.invitationToken)
+        && db.prepare("SELECT id FROM admin_invitations WHERE token_hash=? AND email=? AND expires_at>?")
+          .get(digest(data.invitationToken), account.email, new Date().toISOString())
+        ? data.invitationToken : undefined;
+      await sendPasswordReset(account, invitationToken);
     },
     /** Lien de réinitialisation envoyé à l’adresse du compte (aussi depuis l’administration). */
     sendPasswordReset,
@@ -571,6 +578,25 @@ export function authentication(
       ).run(id, email, encoded, id, new Date().toISOString());
       session(req, res, account);
       return user(account);
+    },
+    /**
+     * Changement direct depuis le profil, sans e-mail, depuis une session ouverte.
+     * Les autres sessions sont fermées ; celle en cours reste ouverte.
+     */
+    async changePassword(req: IncomingMessage, account: Account, data: Input) {
+      await ready;
+      if (isDemo(account))
+        throw new ApiError(409, "Le mot de passe d’un compte de démonstration ne peut pas être modifié.");
+      const password = passwordValue(data.password);
+      const problem = passwordProblem(password);
+      if (problem) throw new ApiError(400, problem, "password");
+      if (data.confirmPassword !== password)
+        throw new ApiError(400, "Les mots de passe ne correspondent pas.", "confirmPassword");
+      if (await verifyPassword(account, password))
+        throw new ApiError(400, "Choisissez un mot de passe différent de l’actuel.", "password");
+      db.prepare("UPDATE accounts SET password=? WHERE id=?").run(await hash(password), account.id);
+      db.prepare("DELETE FROM password_resets WHERE account=?").run(account.id);
+      db.prepare("DELETE FROM sessions WHERE account=? AND token<>?").run(account.id, digest(token(req)));
     },
     logout(req: IncomingMessage, res: ServerResponse) {
       db.prepare("DELETE FROM sessions WHERE token=?").run(digest(token(req)));

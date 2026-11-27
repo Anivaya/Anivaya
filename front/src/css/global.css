@@ -741,3 +741,67 @@ input[type="checkbox"].bool-off + .switch-track {
     width: min(88px, 100%);
   }
 }
+
+/* Infobulle des boutons à icône (voir shared/tooltips.ts) : même surface que les menus
+   flottants du site (blanc, bordure fine, ombre légère), texte court en bleu foncé. */
+.ui-tooltip {
+  position: fixed;
+  z-index: 10000;
+  /* Annule le placement centré par défaut des popovers. */
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 5px 9px;
+  border: 1px solid var(--border, #e1e7f0);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--navy, #132e5c);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 20px #132e5c1f;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+.ui-tooltip[data-placement="bottom"] {
+  transform: translateY(-2px);
+}
+.ui-tooltip.is-visible {
+  opacity: 1;
+  transform: none;
+}
+/* Flèche : un carré blanc tourné qui reprend la bordure sur ses deux côtés extérieurs. */
+.ui-tooltip::after {
+  content: "";
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  top: 100%;
+  width: 7px;
+  height: 7px;
+  background: #fff;
+  border-right: 1px solid var(--border, #e1e7f0);
+  border-bottom: 1px solid var(--border, #e1e7f0);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.ui-tooltip[data-placement="bottom"]::after {
+  top: 0;
+  transform: translate(-50%, -50%) rotate(225deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tooltip {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Mot de passe généré (inscription, invitation, profil) : de l’air entre le champ et le rappel. */
+.generated-password .generated-password__box .field-help {
+  margin-top: 10px;
+}

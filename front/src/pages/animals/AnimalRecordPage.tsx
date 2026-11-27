@@ -187,6 +187,7 @@ export default function AnimalRecordPage({
               aria-label={tr("Modifier {0}", [
                 kind === "event" ? tr(item.type) : item.name,
               ])}
+              title={tr("Modifier")}
             >
               <Icon name="edit" />
             </button>
@@ -203,6 +204,7 @@ export default function AnimalRecordPage({
               aria-label={tr("Supprimer {0}", [
                 kind === "event" ? tr(item.type) : item.name,
               ])}
+              title={tr("Supprimer")}
             >
               <Icon name="trash" />
             </button>

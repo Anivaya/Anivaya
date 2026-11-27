@@ -6,6 +6,7 @@ import { api } from "../../shared/services/api.ts";
 import { errorMessage } from "../../shared/types.ts";
 import { AuthLayout } from "./AuthPage.tsx";
 import { useText } from "../../shared/i18n/HomeLocale.tsx";
+import { usePublicAvailability } from "../../shared/publicAvailability.ts";
 
 type Step = "request" | "sent" | "checking" | "new" | "unavailable" | "success";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -17,13 +18,19 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function ResetPasswordPage({
   token,
   email: initialEmail = "",
+  invitationToken,
 }: {
   /** Jeton du lien reçu par e-mail ; absent pour la demande de lien. */
   token?: string;
   /** E-mail du compte connecté, proposé par défaut. */
   email?: string;
+  invitationToken?: string;
 }) {
   const tr = useText();
+  const { mailDelivery } = usePublicAvailability();
+  const invitation = /^[a-f0-9]{64}$/.test(invitationToken ?? "") ? invitationToken : undefined;
+  const loginHref = invitation ? `#connexion/invitation/${invitation}` : "#connexion";
+  const requestHref = invitation ? `#reinitialisation/invitation/${invitation}` : "#reinitialisation";
   const [step, setStep] = useState<Step>(
     token === undefined ? "request" : "checking",
   );
@@ -33,6 +40,14 @@ export default function ResetPasswordPage({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!invitation || token !== undefined) return;
+    const controller = new AbortController();
+    api.invitationPreview(invitation, controller.signal)
+      .then((preview) => { if (!controller.signal.aborted) setEmail(preview.email); })
+      .catch(() => { /* La récupération classique reste disponible si l’invitation a expiré. */ });
+    return () => controller.abort();
+  }, [invitation, token]);
   // Chaque étape remplace le contenu : le titre reçoit le focus pour l’annoncer.
   useEffect(() => title.current?.focus(), [step]);
   // Le lien reçu est vérifié avant d’afficher le formulaire.
@@ -66,7 +81,7 @@ export default function ResetPasswordPage({
     }
     setBusy(true);
     try {
-      await api.requestPasswordReset(email.trim());
+      await api.requestPasswordReset(email.trim(), invitation);
       show("sent");
     } catch (failure) {
       setErrors({ email: errorMessage(failure) });
@@ -106,14 +121,16 @@ export default function ResetPasswordPage({
 
   const titles: Record<Step, string> = {
     request: "Réinitialiser votre mot de passe",
-    sent: "Vérifiez votre boîte e-mail",
+    sent: mailDelivery ? "Vérifiez votre boîte e-mail" : "Demande enregistrée",
     checking: "Vérification du lien…",
     new: "Choisissez un nouveau mot de passe",
     unavailable: "Ce lien ne peut plus être utilisé",
     success: "Mot de passe modifié",
   };
   const intro = {
-    request: "Recevez un lien par e-mail pour choisir un nouveau mot de passe.",
+    request: mailDelivery
+      ? "Recevez un lien par e-mail pour choisir un nouveau mot de passe."
+      : "Aucun e-mail n’est envoyé dans cet environnement. Contactez l’administration pour récupérer l’accès à votre compte existant.",
     new: "Choisissez un mot de passe et confirmez-le ci-dessous.",
   }[step as "request" | "new"];
   const passwordField = (
@@ -173,7 +190,7 @@ export default function ResetPasswordPage({
     <AuthLayout opening menuLogin>
       <a
         className="reset-back"
-        href="#connexion"
+        href={loginHref}
         title={tr("Retour à la connexion")}
       >
         <Icon name="back" />
@@ -214,12 +231,12 @@ export default function ResetPasswordPage({
 
       {step === "sent" && (
         <>
-          <p>
+          {mailDelivery ? <p>
             {tr("Si un compte correspond à")} <strong>{email.trim()}</strong>
             {tr(
               ", un lien vient de lui être envoyé. Il est valable une heure et ne fonctionne qu’une fois. Pensez à vérifier vos courriers indésirables.",
             )}
-          </p>
+          </p> : <p>{tr("Aucun e-mail n’est envoyé dans cet environnement. Contactez l’administration pour récupérer l’accès à votre compte existant.")}</p>}
           <button
             type="button"
             className="text-button"
@@ -247,7 +264,7 @@ export default function ResetPasswordPage({
               "Ce lien a expiré, a déjà servi ou est incomplet. Demandez un nouveau lien pour continuer.",
             )}
           </p>
-          <a className="button submit" href="#reinitialisation">
+          <a className="button submit" href={requestHref}>
             {tr("Demander un nouveau lien")}
           </a>
         </>
@@ -260,7 +277,7 @@ export default function ResetPasswordPage({
               "Votre mot de passe a été modifié et vos sessions ouvertes ont été fermées. Connectez-vous avec votre nouveau mot de passe.",
             )}
           </p>
-          <a className="button submit" href="#connexion">
+          <a className="button submit" href={loginHref}>
             {tr("Se connecter")}
           </a>
         </>

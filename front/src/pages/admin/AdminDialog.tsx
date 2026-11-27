@@ -7,7 +7,8 @@ import { uiLocale } from "../../shared/i18n/locale.ts";
 import { useText } from "../../shared/i18n/HomeLocale.tsx";
 import { useAdminReadOnly } from "./AdminReadOnly.ts";
 import PdfPreview from "../documents/PdfPreview.tsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePublicAvailability } from "../../shared/publicAvailability.ts";
 import type {
   AdminRecord,
   AdminResource,
@@ -278,6 +279,13 @@ export default function AdminDialog({
 }) {
   const tr = useText();
   const readOnly = useAdminReadOnly();
+  const { mailDelivery } = usePublicAvailability();
+  // Sans e-mail, le lien d’invitation est montré une seule fois avant de fermer la fenêtre.
+  const pendingLink = useRef<string | null>(null);
+  const pendingAccountExists = useRef(false);
+  const submittedEmail = useRef("");
+  const [invite, setInvite] = useState<{ link: string; email: string; message: string; accountExists: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false),
     [action, setAction] = useState(row ? initialAction : "new"),
     [dirty, setDirty] = useState(false),
@@ -411,7 +419,15 @@ export default function AdminDialog({
                 ? tr(
                     "Le compte, son espace, ses fiches publiques et ses sessions seront effacés définitivement. La demande ne conservera aucune donnée personnelle.",
                   )
-                : tr("Ce brouillon sera supprimé.")}{" "}
+                : resource === "users"
+                  ? tr(
+                      "Ce compte suspendu, son espace, ses animaux, ses documents, ses fiches publiques et ses sessions seront effacés définitivement. Cette action est irréversible.",
+                    )
+                  : resource === "team"
+                    ? tr(
+                        "Ce membre suspendu perd son accès à l’équipe, et son compte, son espace et ses sessions sont effacés définitivement. Cette action est irréversible.",
+                      )
+                  : tr("Ce brouillon sera supprimé.")}{" "}
             {tr("L’action restera dans l’historique.")}
           </p>
         )}
@@ -439,7 +455,9 @@ export default function AdminDialog({
         {action === "renew" && (
           <p className="admin-note">
             {tr(
-              "L’invitation sera valable 14 jours de plus et un nouvel e-mail d’invitation sera envoyé.",
+              mailDelivery
+                ? "L’invitation sera valable 14 jours de plus et un nouvel e-mail d’invitation sera envoyé."
+                : "L’invitation sera valable 14 jours de plus. Un nouveau lien remplacera le précédent : vous pourrez le copier pour le transmettre.",
             )}
           </p>
         )}
@@ -642,7 +660,9 @@ export default function AdminDialog({
         {action === "new" && resource === "team" && (
           <p className="admin-note">
             {tr(
-              "Si la personne possède déjà un compte, l’accès est accordé immédiatement. Sinon, elle reçoit par e-mail une invitation valable 14 jours, appliquée à sa première connexion.",
+              mailDelivery
+                ? "La personne reçoit par e-mail un lien d’invitation valable 14 jours. Elle le confirme en se connectant avec cette adresse, ou en créant son compte."
+                : "Aucun e-mail n’est envoyé : un lien d’invitation valable 14 jours s’affichera, à transmettre vous-même. La personne le confirme en se connectant avec cette adresse, ou en créant son compte.",
             )}
           </p>
         )}
@@ -676,7 +696,49 @@ export default function AdminDialog({
         </div>
       )}
       <div className="admin-editor" hidden={discard}>
-        {viewedProof ? (
+        {invite ? (
+          <div className="admin-invitation-link">
+            <div className="admin-dialog-heading">
+              <h2 id="action-title">{tr("Lien d’invitation")}</h2>
+            </div>
+            <p>
+              {tr(
+                "Transmettez ce lien personnel à {0}. Il fonctionne une seule fois, expire dans 14 jours et ne sera plus affiché après fermeture.",
+                [invite.email],
+              )}
+            </p>
+            <p className="admin-note">{tr(invite.accountExists
+              ? "Cette adresse possède déjà un compte. La personne utilisera son mot de passe actuel ; aucun nouveau mot de passe n’est créé par l’invitation."
+              : "Cette adresse n’a pas encore de compte. La personne pourra le créer depuis ce lien, avec un mot de passe proposé et une fenêtre pour le copier.")}</p>
+            <label htmlFor="invitation-link">{tr("Lien d’invitation")}</label>
+            <input
+              id="invitation-link"
+              readOnly
+              value={invite.link}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <p className="admin-invitation-status" role="status">
+              {copied ? tr("Lien copié.") : ""}
+            </p>
+            <div className="admin-dialog-actions">
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(invite.link).then(
+                    () => setCopied(true),
+                    () => document.getElementById("invitation-link")?.focus(),
+                  );
+                }}
+              >
+                {tr("Copier le lien")}
+              </button>
+              <button type="button" className="button outline" onClick={() => void onSaved(invite.message)}>
+                {tr("Terminer")}
+              </button>
+            </div>
+          </div>
+        ) : viewedProof ? (
           <>
             <div className="admin-dialog-heading">
               <h2 id="action-title">{viewedProof.name}</h2>
@@ -820,7 +882,7 @@ export default function AdminDialog({
             key={action}
             submitLabel={
               action === "new"
-                ? "Créer"
+                ? resource === "team" ? "Inviter" : "Créer"
                 : action === "edit"
                   ? "Enregistrer"
                   : proofUpload
@@ -836,10 +898,21 @@ export default function AdminDialog({
               else if (row) setAction("view");
               else onClose();
             }}
-            onSaved={onSaved}
+            onSaved={async (message) => {
+              const link = pendingLink.current;
+              pendingLink.current = null;
+              if (link)
+                setInvite({ link, message, email: row?.email || submittedEmail.current, accountExists: pendingAccountExists.current });
+              else await onSaved(message);
+            }}
             danger={isDangerAction(action)}
             onSubmit={async (values, form) => {
-              if (action === "new") await adminApi.create(resource, values);
+              if (action === "new") {
+                const created = await adminApi.create(resource, values);
+                submittedEmail.current = String(values.email ?? "");
+                pendingLink.current = created?.invitationLink ?? null;
+                pendingAccountExists.current = created?.accountExists === true;
+              }
               else if (proofUpload) {
                 const file = form.get("file");
                 if (!(file instanceof File) || !file.size)
@@ -861,14 +934,17 @@ export default function AdminDialog({
                   note: values.note,
                   file: { type: file.type, content: await readFile(file) },
                 });
-              } else
-                await adminApi.act(resource, row!.id, {
+              } else {
+                const result = await adminApi.act(resource, row!.id, {
                   ...values,
                   version: row!.version,
                   action: proof ? "proof" : action,
                   document: proof?.id,
                   applicable: values.applicable === "Oui",
                 });
+                pendingLink.current = result?.invitationLink ?? null;
+                pendingAccountExists.current = result?.accountExists === true;
+              }
               setDirty(false);
             }}
           >

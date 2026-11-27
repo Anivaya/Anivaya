@@ -219,6 +219,7 @@ export default function AdminAnalytics() {
                                   : "down"
                             }
                             label={`${tr("Cohorte")}: ${tr(cohortSort === "none" ? "trier par ordre croissant" : cohortSort === "asc" ? "trier par ordre décroissant" : "rétablir l’ordre normal")}`}
+                            tooltip={(([first, ...rest]) => first.toUpperCase() + rest.join(""))(tr(cohortSort === "none" ? "trier par ordre croissant" : cohortSort === "asc" ? "trier par ordre décroissant" : "rétablir l’ordre normal"))}
                             onClick={() =>
                               setCohortSort((v) =>
                                 v === "none"

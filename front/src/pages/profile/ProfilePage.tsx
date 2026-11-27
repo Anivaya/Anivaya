@@ -12,6 +12,7 @@ import Modal from "../../shared/ui/Modal.tsx";
 import Tabs from "../../shared/ui/Tabs.tsx";
 import { ExportPanel, DeletionPanel } from "./AccountPanels.tsx";
 import MfaPanel from "./MfaPanel.tsx";
+import PasswordChange from "./PasswordChange.tsx";
 import { initials } from "../../shared/utils/format.ts";
 const notices = {
   reminders: [
@@ -327,11 +328,18 @@ export default function ProfilePage({
                 ))}
               </div>
             </section>
-            {emailFormsAvailable && (<section className="profile-panel">
+            <section className="profile-panel">
               <h2>{tr("Mot de passe")}</h2>
               <p className="muted">
                 {tr(
-                  "Recevez un lien par e-mail pour choisir un nouveau mot de passe.",
+                  "Générez un mot de passe ou saisissez le vôtre. Vos autres sessions seront fermées.",
+                )}
+              </p>
+              <PasswordChange />
+              {emailFormsAvailable && (<>
+              <p className="muted password-change-alt">
+                {tr(
+                  "Mot de passe oublié ? Recevez un lien par e-mail pour en choisir un nouveau.",
                 )}
               </p>
               <button
@@ -355,7 +363,7 @@ export default function ProfilePage({
               >
                 {passwordLink.busy
                   ? tr("Envoi…")
-                  : tr("Changer mon mot de passe")}
+                  : tr("Recevoir un lien par e-mail")}
               </button>
               <p
                 className={
@@ -366,7 +374,8 @@ export default function ProfilePage({
               >
                 {tr(passwordLink.text)}
               </p>
-            </section>)}
+              </>)}
+            </section>
           </div>
           <section
             id="panel-notifications"

@@ -13,6 +13,7 @@ import {
   adminRoles,
   roleResources,
 } from "../../shared/admin.ts";
+import type { InvitationPreview } from "../../shared/admin.ts";
 import { transaction } from "../database/connection.ts";
 import {
   ApiError,
@@ -28,7 +29,7 @@ import { profileRepository } from "./profile.ts";
 import type { Household } from "./admin-analytics.ts";
 import { sampleOrigin, seedSamples } from "./admin-samples.ts";
 import { emptyStateMode } from "../database/empty-state.ts";
-import { appUrl, sendMail } from "./mail.ts";
+import { appUrl, mailDelivers, sendMail } from "./mail.ts";
 import { compactDemoRecordAllows } from "./compact-demo.ts";
 
 interface Row {
@@ -177,7 +178,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
   function invitationRows(): AdminRecord[] {
     return db
       .prepare(
-        "SELECT id,email,role,invited_by AS invitedBy,created_at AS createdAt,expires_at AS expiresAt FROM admin_invitations ORDER BY created_at DESC",
+        "SELECT id,email,role,invited_by AS invitedBy,created_at AS createdAt,expires_at AS expiresAt, EXISTS(SELECT 1 FROM accounts WHERE accounts.email=admin_invitations.email) AS accountExists FROM admin_invitations ORDER BY created_at DESC",
       )
       .all<{
         id: string;
@@ -186,6 +187,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         invitedBy: string;
         createdAt: string;
         expiresAt: string;
+        accountExists: number;
       }>()
       .map((i) => ({
         id: i.id,
@@ -198,7 +200,8 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         updatedAt: i.createdAt,
         expiresAt: i.expiresAt,
         invitation: true,
-        note: `Invité par ${i.invitedBy}. Un e-mail d’invitation a été envoyé à cette adresse.`,
+        accountExists: Boolean(i.accountExists),
+        note: `Invité par ${i.invitedBy}. ${mailDelivers() ? "Un e-mail d’invitation a été envoyé à cette adresse." : "Aucun e-mail n’est envoyé : le lien d’invitation est transmis directement par l’administration."}`,
       }));
   }
   function securityRows(): AdminRecord[] {
@@ -1444,10 +1447,10 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         db.prepare(
           "INSERT INTO admin_invitations(id,email,role,invited_by,created_at,expires_at) VALUES (?,?,?,?,?,?)",
         ).run(id, email, memberRole, account.email, now(), new Date(Date.now() + INVITATION_DAYS * 86400000).toISOString());
-        row = invitationRows().find((r) => r.id === id)!;
         log(account, kind, id, "Invitation : " + email, memberRole);
-        inviteByMail(email, memberRole, account.email);
-        return row;
+        const invitationLink = inviteByMail(email, memberRole, account.email);
+        row = invitationRows().find((r) => r.id === id)!;
+        return invitationLink ? { ...row, invitationLink } : row;
       } else if (kind === "library") {
         const title = text(data.name, "name", 180),
           summary = text(data.summary, "summary", 600),
@@ -1587,12 +1590,13 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
           "Invitation prolongée : " + invitation.email,
           note,
         );
-        inviteByMail(
+        const invitationLink = inviteByMail(
           invitation.email ?? "",
           invitation.role ?? "membre",
           account.email,
         );
-        return invitationRows().find((r) => r.id === id);
+        const renewed = invitationRows().find((r) => r.id === id);
+        return renewed && invitationLink ? { ...renewed, invitationLink } : renewed;
       }
       if (kind === "users" || kind === "team") {
         const row = accountRows(kind === "team").find((r) => r.id === id);
@@ -1640,6 +1644,22 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
             ).run(id);
           log(account, kind, id, "Coordonnées du compte modifiées", note);
           return detail(account, kind, id);
+        }
+        if (action === "delete") {
+          // Suppression définitive, réservée à un compte déjà suspendu (particulier ou équipe).
+          if (current !== "Administrateur")
+            throw new ApiError(403, "Cette action est réservée à l’administration.");
+          if (id === account.id)
+            throw new ApiError(409, "Vous ne pouvez pas supprimer votre propre compte d’ici.");
+          if (row.status !== "Suspendu")
+            throw new ApiError(409, "Suspendez d’abord le compte avant de le supprimer définitivement.");
+          // Membre d’équipe suspendu : son accès est retiré, puis le compte est effacé.
+          if (kind === "team") db.prepare("DELETE FROM admin_members WHERE account=?").run(id);
+          auth.deleteAccountById(id);
+          db.prepare("DELETE FROM account_controls WHERE account=?").run(id);
+          // L’historique garde la décision, sans l’adresse ni le nom du compte supprimé.
+          log(account, kind, id, kind === "team" ? "Membre suspendu supprimé définitivement" : "Compte suspendu supprimé définitivement", note);
+          return;
         }
         if (action !== "save") throw new ApiError(400, "Action inconnue.");
         const status = pick(data.status, ["Actif", "Suspendu"]);
@@ -2182,17 +2202,24 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
     });
     return { reference: record.id, status: record.status };
   }
-  /** Only the digest is stored. Renewing an invitation invalidates its previous link. */
-  function inviteByMail(email: string, role: string, invitedBy: string) {
+  /**
+   * Seule l’empreinte du jeton est conservée ; prolonger une invitation invalide l’ancien lien.
+   * Sans envoi réel d’e-mail, le lien est rendu une seule fois à l’administrateur qui invite.
+   */
+  function inviteByMail(email: string, role: string, invitedBy: string): string | undefined {
     const token = randomBytes(32).toString("hex");
     db.prepare("UPDATE admin_invitations SET token_hash=? WHERE email=?")
       .run(createHash("sha256").update(token).digest("hex"), email);
+    const url = appUrl() + "/#invitation/" + token;
     void sendMail({
       to: email,
       subject: "Invitation à rejoindre l’équipe Anivaya",
       text: invitedBy + " vous invite en tant que " + role + ". Connectez-vous avec cette adresse, puis confirmez l’invitation avec ce lien personnel. Il expire dans " + INVITATION_DAYS + " jours et ne fonctionne qu’une fois.",
-      action: { label: "Confirmer l’invitation", url: appUrl() + "/#invitation/" + token },
+      action: { label: "Confirmer l’invitation", url },
     });
+    // Sans envoi réel (désactivé, ou boîte locale en développement), l’administrateur
+    // reçoit le lien pour le transmettre lui-même.
+    return mailDelivers() ? undefined : url;
   }
   function createReport(
     reporter: Account | null | undefined,
@@ -2343,6 +2370,19 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
     });
   }
   /** Possession of the emailed token AND the matching signed-in account is required. */
+  /** Ce que le détenteur du lien peut savoir avant de se connecter : adresse invitée et rôle. */
+  function invitationPreview(value: unknown): InvitationPreview {
+    if (typeof value !== "string" || !/^[a-f0-9]{64}$/.test(value))
+      throw new ApiError(400, "Invitation invalide ou expirée.");
+    const invitation = db.prepare(
+      "SELECT role,email,expires_at AS expiresAt FROM admin_invitations WHERE token_hash=?",
+    ).get<{ role: AdminRole; email: string; expiresAt: string }>(createHash("sha256").update(value).digest("hex"));
+    if (!invitation || invitation.expiresAt <= now())
+      throw new ApiError(400, "Invitation invalide ou expirée.");
+    // Indique s’il faut proposer la connexion ou la création du compte invité.
+    const accountExists = Boolean(db.prepare("SELECT id FROM accounts WHERE email=?").get(invitation.email));
+    return { ...invitation, accountExists };
+  }
   function acceptInvitation(account: Account, value: unknown) {
     if (typeof value !== "string" || !/^[a-f0-9]{64}$/.test(value))
       throw new ApiError(400, "Invitation invalide ou expirée.");
@@ -2500,6 +2540,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
     registerImport,
     securityEvent,
     acceptInvitation,
+    invitationPreview,
     proofFile,
     appeal,
     mine,
