@@ -165,6 +165,7 @@ export default function AdminPreview({
                   label={tr("Consulter {0}", [
                     adminRecordTitle(indicator.resource, row, tr),
                   ])}
+                  tooltip={tr("Consulter")}
                   disabled={busy}
                   onClick={() => void open(row)}
                 />

@@ -617,3 +617,76 @@
     margin-inline: auto;
   }
 }
+
+/* Changement direct du mot de passe dans le profil. */
+.password-change {
+  display: grid;
+  gap: 12px;
+  max-width: 460px;
+  margin-top: 12px;
+}
+.password-change .field {
+  margin: 0;
+}
+.password-change .password-field {
+  position: relative;
+}
+.password-change .password-field input {
+  width: 100%;
+  padding-right: 48px;
+}
+.password-change .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+.password-change .password-toggle:hover {
+  background: var(--pale);
+}
+.password-change .field-help {
+  margin: -4px 0 0;
+}
+.password-change > .button {
+  justify-self: start;
+}
+.password-change-alt {
+  margin-top: 18px;
+}
+/* Le générateur partagé avec l'inscription garde la même présentation ici. */
+.password-change .generated-password__box {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--pale);
+}
+.password-change .generated-password__row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.password-change .generated-password__row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+}
+.password-change .text-button {
+  justify-self: start;
+  background: transparent;
+  border: 0;
+  padding: 3px 0;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

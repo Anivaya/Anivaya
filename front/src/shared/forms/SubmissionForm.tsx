@@ -62,8 +62,12 @@ export default function SubmissionForm({
       );
     } catch (failure) {
       const field = errorField(failure);
-      setError({ message: errorMessage(failure), field });
       const target = field ? ref.current?.elements.namedItem(field) : null;
+      // Éviter de répéter l’erreur sous le champ et en bas du formulaire.
+      // Un champ absent conserve une alerte générale visible.
+      const inline = target instanceof HTMLElement &&
+        target.closest("[data-form-field]")?.getAttribute("data-form-field") === field;
+      setError({ message: errorMessage(failure), field: inline ? field : undefined });
       if (target instanceof HTMLElement) target.focus();
     } finally {
       setBusy(false);
@@ -86,7 +90,7 @@ export default function SubmissionForm({
       <p className="dialog-copy">{description}</p>
       <form ref={ref} noValidate onSubmit={submit} aria-busy={busy}>
         {children({ error, invalid })}
-        <FormAlert message={error?.message} />
+        <FormAlert message={error?.field ? undefined : error?.message} />
         <div className="dialog-actions">
           <button
             className="button outline cancel"
@@ -131,13 +135,13 @@ export function Field({
 }) {
   const tr = useText();
   return (
-    <div className="field">
+    <div className="field" data-form-field={name}>
       <label htmlFor={name}>
         {typeof label === "string" ? tr(label) : label}
       </label>
       {children}
       {error?.field === name && (
-        <p className="field-help form-error" id={`${name}-error`}>
+        <p className="field-help form-error" id={`${name}-error`} role="alert">
           {tr(error.message)}
         </p>
       )}

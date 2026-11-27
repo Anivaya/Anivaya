@@ -9,6 +9,7 @@ import { api } from "../../shared/services/api.ts";
 import PublicHeader from "../../shared/layout/PublicHeader.tsx";
 import Icon from "../../shared/ui/Icon.tsx";
 import { useText } from "../../shared/i18n/HomeLocale.tsx";
+import PasswordSuggestion from "./PasswordSuggestion.tsx";
 export default function AuthPage({
   register: requestedRegister,
   onAuthenticated,
@@ -121,12 +122,41 @@ export default function AuthPage({
     [visible, setVisible] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState<FormError | null>(null);
+  // Arrivée depuis un lien d’invitation : l’adresse invitée est rappelée et pré-remplie.
+  const [invited, setInvited] = useState<{ email: string; role: string; accountExists: boolean } | null>(null);
+  // L’inscription d’une personne invitée se fait sur la page d’invitation : mot de passe
+  // généré et pré-rempli, puis fenêtre récapitulative avec le mot de passe à copier.
+  useEffect(() => {
+    if (invitationToken && requestedRegister) window.location.replace(`#invitation/${invitationToken}`);
+  }, [invitationToken, requestedRegister]);
+  // Mot de passe proposé à la personne invitée : généré ici, affiché à elle seule.
+  function usePassword(password: string) {
+    setForm((current) => ({ ...current, password, confirmPassword: password }));
+    setVisible(true);
+    setError(null);
+  }
+  useEffect(() => {
+    if (!invitationToken) return;
+    const controller = new AbortController();
+    api.invitationPreview(invitationToken, controller.signal).then((preview) => {
+      setInvited(preview);
+      setForm((current) => ({ ...current, email: preview.email }));
+      // Une adresse neuve doit ouvrir la création avec son mot de passe généré,
+      // même si le lien reçu ou conservé pointe encore sur la connexion.
+      if (!preview.accountExists) window.location.replace(`#invitation/${invitationToken}`);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [invitationToken]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || switching) return;
     setError(null);
     // La règle du mot de passe est vérifiée avant l’envoi (et de nouveau par l’API).
-    const problem = register ? passwordProblem(form.password) : null;
+    const problem = register
+      ? passwordProblem(form.password)
+      : !form.password
+        ? "Saisissez votre mot de passe."
+        : null;
     if (problem) {
       setError({ message: problem, field: "password" });
       document.getElementById("auth-password")?.focus();
@@ -185,6 +215,28 @@ export default function AuthPage({
             : "Connectez-vous pour retrouver vos compagnons et leur quotidien.",
         )}
       </p>
+      {invited && (invited.accountExists || register) && (
+        <div className="auth-invitation-hint">
+          <p>{tr(
+            register
+              ? "Invitation à rejoindre l’équipe ({0}) : créez votre compte avec l’adresse {1}."
+              : "Invitation à rejoindre l’équipe ({0}) : connectez-vous avec l’adresse {1}.",
+            [tr(invited.role), invited.email],
+          )}</p>
+          {invited.accountExists && !register && <p>
+            {tr("Un compte existe déjà avec cette adresse : connectez-vous avec le mot de passe de ce compte pour confirmer l’invitation.")}
+            {" "}{tr("L’invitation ne crée pas de nouveau mot de passe.")}
+          </p>}
+        </div>
+      )}
+      {invited && !invited.accountExists && !register && (
+        <div className="auth-invitation-hint">
+          <p>
+            {tr("Aucun compte n’existe encore pour {0}. Créez-le depuis l’invitation : un mot de passe vous sera proposé.", [invited.email])}
+          </p>
+          <a className="button" href={`#invitation/${invitationToken}`}>{tr("Créer mon compte")}</a>
+        </div>
+      )}
       <form
         className={register ? "registration-fields" : undefined}
         noValidate
@@ -212,6 +264,7 @@ export default function AuthPage({
                   }
                   value={form[name]}
                   onChange={(e) => setForm({ ...form, [name]: e.target.value })}
+                  readOnly={Boolean(register && invited && name === "email")}
                   maxLength={name === "postalCode" ? 5 : password ? 256 : 120}
                   autoComplete={
                     password
@@ -249,12 +302,15 @@ export default function AuthPage({
               {register && name === "password" && (
                 <p className="field-help">{tr(PASSWORD_RULE)}</p>
               )}
+              {register && invitationToken && name === "password" && (
+                <PasswordSuggestion current={form.password} onUse={usePassword} />
+              )}
             </div>
           );
         })}
         {!register && emailFormsAvailable && (
           <div className="forgot-line">
-            <a className="text-button" href="#reinitialisation">
+            <a className="text-button" href={invitationToken ? `#reinitialisation/invitation/${invitationToken}` : "#reinitialisation"}>
               {tr("Mot de passe oublié ?")}
             </a>
           </div>

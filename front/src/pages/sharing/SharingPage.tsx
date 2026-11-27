@@ -256,6 +256,7 @@ function SharingContent({
                     doc.name,
                     s.recipient,
                   ])}
+                  title={tr("Voir")}
                   onClick={() => actions.openDialog("share-details", s)}
                 >
                   <Icon name="eye" />

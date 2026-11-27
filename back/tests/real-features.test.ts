@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -82,6 +83,9 @@ test("Fonctions réelles : mot de passe oublié, partage entre comptes et e-mail
   // La session d’inscription d’Alice n’est pas réutilisée : elle se reconnecte après le changement de mot de passe.
   await register("Alice", "alice@anivaya-courrier.fr", "Solide-mot 1");
   const bob = await register("Bob", "bob@anivaya-courrier.fr", "Solide-mot 2");
+  const invitationToken = "a".repeat(64);
+  db.prepare("INSERT INTO admin_invitations (id,email,role,invited_by,created_at,expires_at,token_hash) VALUES (?,?,?,?,?,?,?)")
+    .run("reset-invitation", "alice@anivaya-courrier.fr", "Support", "admin@anivaya.fr", new Date().toISOString(), new Date(Date.now() + 86400000).toISOString(), createHash("sha256").update(invitationToken).digest("hex"));
 
   await t.test(
     "le lien reçu par e-mail change réellement le mot de passe",
@@ -90,6 +94,7 @@ test("Fonctions réelles : mot de passe oublié, partage entre comptes et e-mail
         (
           await request("/auth/password-reset", "POST", {
             email: "alice@anivaya-courrier.fr",
+            invitationToken,
           })
         ).status,
         204,
@@ -105,6 +110,7 @@ test("Fonctions réelles : mot de passe oublié, partage entre comptes et e-mail
       );
       const mail = mails("alice@anivaya-courrier.fr").at(-1)!;
       const token = mail.match(/#mot-de-passe\/([\w-]+)/)![1];
+      assert.ok(mail.includes(`#mot-de-passe/${token}/invitation/${invitationToken}`), "la récupération conserve l’invitation du compte");
       assert.equal(
         (await json<{ valid: boolean }>(`/auth/password-reset/${token}`)).valid,
         true,
@@ -151,6 +157,15 @@ test("Fonctions réelles : mot de passe oublié, partage entre comptes et e-mail
       );
     },
   );
+
+  await t.test("la récupération ignore une invitation destinée à un autre compte", async () => {
+    assert.equal((await request("/auth/password-reset", "POST", {
+      email: "bob@anivaya-courrier.fr", invitationToken,
+    })).status, 204);
+    const mail = mails("bob@anivaya-courrier.fr").at(-1)!;
+    assert.match(mail, /#mot-de-passe\/[\w-]+/);
+    assert.ok(!mail.includes("/invitation/"));
+  });
 
   // Alice s’est reconnectée : nouvelle session.
   const aliceAgain = (

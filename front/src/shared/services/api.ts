@@ -51,6 +51,7 @@ export function fieldError(field: string, message: string) {
 export async function request<T>(
   path: string,
   options: RequestInit = {},
+  notifySessionExpired = true,
 ): Promise<T> {
   let response: Response;
   try {
@@ -73,7 +74,7 @@ export async function request<T>(
   }
   if (!response.ok) {
     if (
-      response.status === 401 &&
+      notifySessionExpired && response.status === 401 &&
       !path.startsWith("/auth/") &&
       !path.startsWith("/public/")
     )
@@ -121,8 +122,8 @@ export const api = {
     mfaCode?: string;
   }) => send<AuthUser>("/auth/login", "POST", body),
   /** Mot de passe oublié : la réponse est la même que l’adresse existe ou non. */
-  requestPasswordReset: (email: string) =>
-    send<void>("/auth/password-reset", "POST", { email }),
+  requestPasswordReset: (email: string, invitationToken?: string) =>
+    send<void>("/auth/password-reset", "POST", { email, invitationToken }),
   passwordResetStatus: (token: string) =>
     request<{ valid: boolean }>(
       `/auth/password-reset/${encodeURIComponent(token)}`,
@@ -133,6 +134,8 @@ export const api = {
     confirmPassword: string;
   }) => send<void>("/auth/password-reset/confirm", "POST", body),
   /** Depuis la gestion de profil : lien envoyé à l’adresse du compte connecté. */
+  changePassword: (body: { password: string; confirmPassword: string }) =>
+    send<void>("/account/password", "POST", body),
   requestOwnPasswordReset: () =>
     send<void>("/account/password-reset", "POST", {}),
   register: (body: {
@@ -143,7 +146,12 @@ export const api = {
     confirmPassword: string;
   }) => send<AuthUser>("/auth/register", "POST", body),
   logout: () => send<void>("/auth/logout", "POST", {}),
-  acceptInvitation: (token: string) => send<AuthUser>("/account/invitation", "POST", { token }),
+  // La page gère l’erreur pour conserver le mot de passe du compte venant d’être créé.
+  acceptInvitation: (token: string, notifySessionExpired = true) => request<AuthUser>("/account/invitation", {
+    method: "POST", body: JSON.stringify({ token }),
+  }, notifySessionExpired),
+  invitationPreview: (token: string, signal?: AbortSignal) =>
+    request<import("../../../../shared/admin.ts").InvitationPreview>(`/public/invitation/${token}`, { signal }),
   legal: (signal?: AbortSignal) => request<import("../../../../shared/legal.ts").LegalContent | null>("/public/legal", { signal }),
   saveProfile: (body: ProfileInput) => send<Profile>("/profile", "PATCH", body),
   exportData: (categories: ExportCategory[]) =>

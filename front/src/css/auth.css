@@ -652,3 +652,122 @@
     gap: 10px;
   }
 }
+
+/* Invitation d’équipe : adresse invitée et session ouverte, alignées sur deux colonnes. */
+.invitation-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 16px;
+  row-gap: 6px;
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--pale);
+  font-size: 14px;
+}
+.invitation-facts > div {
+  display: contents;
+}
+.invitation-facts dt {
+  color: var(--slate, #65748b);
+}
+.invitation-facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.invitation-warning,
+.auth-invitation-hint {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.invitation-warning {
+  border: 1px solid #f0d28a;
+  background: #fff8e6;
+  color: var(--navy);
+}
+.auth-invitation-hint {
+  background: var(--pale);
+  color: var(--navy);
+}
+
+/* Inscription depuis une invitation : mot de passe généré, visible par la personne seule. */
+.generated-password {
+  margin-top: 8px;
+}
+.generated-password__box {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--pale);
+}
+.generated-password__box label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.generated-password__row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.generated-password__row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.generated-password__row .button {
+  flex: 0 0 auto;
+}
+.invitation-signup h2 {
+  margin: 6px 0 12px;
+  font-size: 1.15rem;
+  color: var(--navy);
+}
+.invitation-signup .field {
+  margin-bottom: 14px;
+}
+.invitation-alt {
+  margin: 12px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+/* Fenêtre « Votre compte est créé » : identifiants à conserver. */
+.account-created {
+  max-width: 480px;
+  padding: 26px;
+}
+.account-created h2 {
+  margin: 0 0 8px;
+  color: var(--navy);
+}
+.account-created label {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.account-created .dialog-actions {
+  margin-top: 18px;
+}
+.account-created .generated-password__row input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--navy);
+}
+div.auth-invitation-hint p {
+  margin: 0 0 10px;
+}
+div.auth-invitation-hint .button {
+  width: 100%;
+}

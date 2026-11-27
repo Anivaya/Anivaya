@@ -116,6 +116,10 @@ export interface AdminRecord {
   issue?: string;
   /** Équipe : invitation en attente, avec sa date limite. */
   invitation?: boolean;
+  /** L’adresse invitée utilise déjà un compte et conserve son mot de passe. */
+  accountExists?: boolean;
+  /** Lien personnel rendu une seule fois quand les e-mails ne partent pas réellement. */
+  invitationLink?: string;
   expiresAt?: string;
 }
 export interface AdminIndicator {
@@ -147,4 +151,13 @@ export interface AdminOverview {
     items: AdminRecord[];
   }[];
   unread: number;
+}
+
+/** Invitation lue depuis son lien personnel, avant connexion. */
+export interface InvitationPreview {
+  email: string;
+  role: AdminRole;
+  expiresAt: string;
+  /** Un compte existe déjà pour l’adresse invitée : la personne se connecte au lieu de s’inscrire. */
+  accountExists: boolean;
 }

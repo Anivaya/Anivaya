@@ -27,6 +27,7 @@ import App from "./App.tsx";
 import { startWideZoom } from "./shared/wideZoom.ts";
 import { startResponsiveScrollbars } from "./shared/scrollbars.ts";
 import { startPageTitles } from "./shared/layout/startPageTitles.ts";
+import { startTooltips } from "./shared/tooltips.ts";
 
 // Un rafraîchissement rouvre la page tout en haut au lieu de reprendre l’ancienne position.
 // Les discussions (messagerie, communautés, événements) se placent elles-mêmes sur leurs messages.
@@ -73,6 +74,8 @@ const stopResponsiveScrollbars = startResponsiveScrollbars();
 const stopPageTitles = startPageTitles();
 if (import.meta.hot) import.meta.hot.dispose(stopPageTitles);
 if (import.meta.hot) import.meta.hot.dispose(stopResponsiveScrollbars);
+const stopTooltips = startTooltips();
+if (import.meta.hot) import.meta.hot.dispose(stopTooltips);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

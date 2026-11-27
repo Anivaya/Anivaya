@@ -81,6 +81,18 @@ function html(mail: Mail) {
  * déposé dans la boîte locale (`MAIL_OUTBOX`, par défaut `database/data/outbox`) pour
  * être consulté. Un échec d’envoi est journalisé sans interrompre l’action de l’utilisateur.
  */
+/**
+ * Un e-mail part-il réellement ? Faux en recette, envoi désactivé, ou sans fournisseur
+ * configuré (le message n’est alors que déposé dans la boîte locale de développement).
+ */
+export function mailDelivers() {
+  if (testingPreview()) return false;
+  const provider = process.env.MAIL_PROVIDER;
+  if (provider === "disabled") return false;
+  if (provider === "resend") return Boolean(process.env.RESEND_API_KEY);
+  return Boolean(process.env.SMTP_HOST);
+}
+
 export async function sendMail(
   mail: Mail,
 ): Promise<"sent" | "outbox" | "skipped" | "failed"> {

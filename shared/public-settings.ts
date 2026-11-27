@@ -5,4 +5,6 @@ export interface PublicSettings {
   emailFormsAvailable: boolean;
   aiImportAvailable: boolean;
   testingPreview: boolean;
+  /** Les e-mails partent réellement (sinon les liens d’invitation sont montrés à l’admin). */
+  mailDelivery: boolean;
 }

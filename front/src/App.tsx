@@ -262,6 +262,9 @@ function AppContent({
         key={`${route}-${user?.id ?? ""}`}
         token={page === "mot-de-passe" ? (params[0] ?? "") : undefined}
         email={user?.profile.email}
+        invitationToken={page === "reinitialisation"
+          ? (params[0] === "invitation" ? params[1] : undefined)
+          : (params[1] === "invitation" ? params[2] : undefined)}
       />
     );
   if (page === "connexion" || page === "inscription")
