@@ -36,9 +36,10 @@ const publicTitles: Record<string, string> = {
   "entreprise-contact": "Entreprises",
   "entreprise-offre": "Entreprises",
   "informations-legales": "Informations légales",
-  "mentions-legales": "Mentions légales",
-  confidentialite: "Confidentialité",
-  cookies: "Cookies",
+  "mentions-legales": "Mentions légales et CGU",
+  "mentions-legales-conditions-d-utilisation": "Mentions légales et CGU",
+  confidentialite: "Confidentialité et cookies",
+  "confidentialite-cookies": "Confidentialité et cookies",
 };
 const adminTitles: Record<string, string> = {
   dashboard: "Tableau de bord",
@@ -95,6 +96,8 @@ const englishPublicTitles: Record<string, string> = {
   Entreprises: "Businesses",
   "Informations légales": "Legal information",
   "Mentions légales": "Legal notice",
+  "Mentions légales et CGU": "Legal notice and terms",
+  "Confidentialité et cookies": "Privacy and cookies",
   Confidentialité: "Privacy",
   Cookies: "Cookies",
 };

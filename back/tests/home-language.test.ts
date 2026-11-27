@@ -82,7 +82,7 @@ test("home and personal titles switch to English", () => {
   );
   assert.equal(
     pageTitle("#accueil/mentions-legales", undefined, "en"),
-    "Anivaya · Legal notice",
+    "Anivaya · Legal notice and terms",
   );
   assert.equal(
     pageTitle("#accueil/bloc-12", "cliniques", "en"),

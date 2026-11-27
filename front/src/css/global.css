@@ -67,6 +67,19 @@ h3,
 body {
   margin: 0;
 }
+/* Le pied de page public reste en bas de l’écran même quand la page est courte. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+#root > * {
+  flex-shrink: 0;
+}
+#root > .shared-footer {
+  margin-top: auto;
+}
 .resize-none {
   resize: none;
 }

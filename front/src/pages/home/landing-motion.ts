@@ -38,7 +38,7 @@ export function mountLanding(host: HTMLElement, t: (text: string) => string) {
         const section = entry.target as HTMLElement;
         section
           .querySelectorAll<HTMLElement>(
-            ".hero__text > *, .head, .feature, .steps li, .rule, .price-card, .door, .join__intro > *",
+            ".hero__text > *, .head, .feature, .steps li, .rule, .price-card, .door, .join__intro > *, .legal > *",
           )
           .forEach((el, i) => {
             animate(
@@ -120,7 +120,7 @@ export function mountLanding(host: HTMLElement, t: (text: string) => string) {
     menu.classList.toggle("is-open", open);
     menu.inert = !open && innerWidth <= 1100;
     document.body.style.overflow = open ? "hidden" : previousOverflow;
-    dots.hidden = open || Boolean(host.querySelector("#informations-legales.is-active"));
+    dots.hidden = open || dots.childElementCount < 2;
   };
   const dots = document.createElement("nav");
   dots.className = "block-nav";
@@ -160,7 +160,8 @@ export function mountLanding(host: HTMLElement, t: (text: string) => string) {
   };
   const buildDots = (view: HTMLElement) => {
     dots.replaceChildren();
-    view
+    // Les pages légales se lisent d’un trait : pas de navigation entre blocs.
+    if (!view.classList.contains("view--legal")) view
       .querySelectorAll<HTMLElement>(":scope > section")
       .forEach((section) => {
         const a = document.createElement("a");
@@ -172,6 +173,7 @@ export function mountLanding(host: HTMLElement, t: (text: string) => string) {
         a.append(span);
         dots.append(a);
       });
+    dots.hidden = menu.classList.contains("is-open") || dots.childElementCount < 2;
     measure();
     updateDot();
   };
@@ -265,7 +267,7 @@ export function mountLanding(host: HTMLElement, t: (text: string) => string) {
     "wheel",
     (event) => {
       if (
-        host.querySelector("#informations-legales.is-active") ||
+        host.querySelector(".view--legal.is-active") ||
         event.ctrlKey ||
         Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
         !event.deltaY ||

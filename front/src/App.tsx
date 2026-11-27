@@ -5,7 +5,7 @@ import type { ComponentType, Dispatch, SetStateAction } from "react";
 import { HomeLocale } from "./shared/i18n/HomeLocale.tsx";
 import { useTranslations } from "./shared/i18n/useTranslations.ts";
 import { translationScope } from "../../shared/translations.ts";
-import { publicSection, publicView } from "../../shared/public-routes.ts";
+import { legalPage, publicSection, publicView } from "../../shared/public-routes.ts";
 import { AdminViewContext } from "./shared/layout/AdminViewContext.ts";
 import PublicFooter from "./shared/layout/PublicFooter.tsx";
 import {
@@ -221,7 +221,7 @@ function AppContent({
     setDeletedNotice(true);
     window.location.hash = "accueil";
   };
-  if (homeSection && publicView(homeSection) === "informations-legales" && !legal) {
+  if (homeSection && legalPage(homeSection) && !legal) {
     return settingsLoading
       ? <div className="session-screen" role="status">{tr("Chargement…")}</div>
       : <Redirect key={route} to="#accueil" />;

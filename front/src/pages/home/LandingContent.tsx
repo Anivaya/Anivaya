@@ -7,7 +7,7 @@ import type { AuthUser } from "../../../../shared/account.ts";
 import { AccountMenu } from "../../shared/layout/Sidebar.tsx";
 import PublicFooter from "../../shared/layout/PublicFooter.tsx";
 import LandingForm from "./LandingForm.tsx";
-import LegalContent from "./LegalContent.tsx";
+import LegalPages from "./LegalContent.tsx";
 /** Contenu de présentation fidèle à la maquette ; les formulaires utilisent l’API. */
 export default memo(function LandingContent({
   user,
@@ -2368,17 +2368,7 @@ export default memo(function LandingContent({
           </section>)}
         </div>
 
-        {legal && (<div
-          className="view"
-          id="informations-legales"
-          data-title="Informations légales, Anivaya"
-        >
-          <section className="section section--tight-top">
-            <div className="wrap legal">
-              <LegalContent />
-            </div>
-          </section>
-        </div>)}
+        {legal && <LegalPages />}
       </main>
 
       <PublicFooter />
