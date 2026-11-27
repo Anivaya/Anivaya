@@ -2285,6 +2285,65 @@
 .landing-v2 .legal ul {
   padding-left: 1.2rem;
 }
+/* Le pied de page reste en bas de l’écran (voir #root dans global.css). */
+.landing-v2.js {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.landing-v2.js > main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+/* Page légale d’un seul bloc : centrée dans l’espace entre l’en-tête et le pied de page. */
+.landing-v2 .view--centered.is-active {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.landing-v2 .view--centered .section--legal {
+  padding-block: calc(var(--section-y) * 0.5);
+}
+.landing-v2 .view--centered .legal {
+  margin-inline: auto;
+}
+.landing-v2 .view--centered .legal ul {
+  padding-left: 0;
+  list-style: none;
+}
+.landing-v2 .legal p,
+.landing-v2 .legal li {
+  white-space: pre-line;
+}
+/* Pages légales : un bloc par sous-partie, enchaînés sans l’espacement des sections de la vitrine. */
+.landing-v2 .section--legal {
+  padding-block: 0;
+}
+.landing-v2 .section--legal.section--tight-top {
+  padding-top: calc(var(--section-y) * 0.5);
+}
+.landing-v2 .section--legal:last-child {
+  padding-bottom: var(--section-y);
+}
+.landing-v2 .section--legal h2 {
+  margin-top: 2.25rem;
+}
+.landing-v2 .legal {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .landing-v2 .section--legal h2 {
+    margin-top: 1.75rem;
+    font-size: 1.3rem;
+  }
+  .landing-v2 .legal p,
+  .landing-v2 .legal li {
+    font-size: 0.95rem;
+  }
+}
 .landing-v2 .legal .todo {
   display: inline-block;
   padding: 0 0.35rem;

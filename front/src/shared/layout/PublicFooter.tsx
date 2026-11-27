@@ -78,14 +78,11 @@ export default function PublicFooter() {
                 {legal && <>
                 <li>
                   <a href="#mentions-legales">
-                    {t("Mentions légales")}
+                    {t("Mentions légales et CGU")}
                   </a>
                 </li>
                 <li>
-                  <a href="#confidentialite">{t("Confidentialité")}</a>
-                </li>
-                <li>
-                  <a href="#cookies">{t("Cookies")}</a>
+                  <a href="#confidentialite">{t("Confidentialité et cookies")}</a>
                 </li>
                 </>}
               </ul>

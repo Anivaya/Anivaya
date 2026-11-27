@@ -6,11 +6,17 @@ import { limitedLaunch, testingPreview } from "./preview.ts";
 export function legalContent(): LegalContent | null {
   if (!process.env.LEGAL_CONTENT_PATH && !process.env.LEGAL_CONTENT_JSON) return null;
   const value = JSON.parse(process.env.LEGAL_CONTENT_JSON || readFileSync(process.env.LEGAL_CONTENT_PATH!, "utf8")) as LegalContent;
-  if (value.reviewed !== true || !Array.isArray(value.sections) ||
-    !["mentions-legales", "confidentialite", "cookies"].every(id => value.sections.some(s => s.id === id)) ||
-    value.sections.some(s => !/^[a-z-]+$/.test(s.id) || typeof s.title !== "string" || !s.title.trim() ||
-      !Array.isArray(s.paragraphs) || !s.paragraphs.length || s.paragraphs.some(p => typeof p !== "string" || !p.trim())) ||
-    value.sections.some(s => /\[[^\]]+\]|TODO|à compléter|example\.(com|org)|votre-domaine/i.test([s.title, ...s.paragraphs].join("\n"))))
+  const invalid = (sections: unknown) => !Array.isArray(sections) ||
+    !["mentions-legales", "confidentialite"].every(id => sections.some(s => s?.id === id)) ||
+    sections.some(s => !/^[a-z-]+$/.test(s?.id) || typeof s.title !== "string" || !s.title.trim() ||
+      !Array.isArray(s.paragraphs) || !s.paragraphs.length || s.paragraphs.some((p: unknown) => typeof p !== "string" || !p.trim())) ||
+    sections.some(s => /\[[^\]]+\]|TODO|à compléter|to be completed|example\.(com|org)|votre-domaine/i.test([s.title, ...s.paragraphs].join("\n")));
+  const english = value.translations?.en;
+  // "## " parts and "### " headings give each page its structure; translations keep the same one.
+  const blocks = (s: { paragraphs: string[] }) => s.paragraphs.filter(p => /^#{2,3} /.test(p)).map(p => p.split(" ")[0]).join();
+  if (value.reviewed !== true || invalid(value.sections) ||
+    (english !== undefined && (invalid(english) || english.length !== value.sections.length ||
+      value.sections.some(s => !english.some(e => e.id === s.id && blocks(e) === blocks(s))))))
     throw new Error("LEGAL_CONTENT_PATH must contain reviewed, complete legal sections without placeholders.");
   return value;
 }

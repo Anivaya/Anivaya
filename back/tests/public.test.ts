@@ -20,7 +20,7 @@ test("Titres de toutes les familles de pages et des ancres publiques", () => {
     ["#documents", "Mes documents"],
     ["#accueil/cliniques", "Cliniques"],
     ["#accueil/pro-inscription", "Professionnels"],
-    ["#accueil/confidentialite", "Confidentialité"],
+    ["#accueil/confidentialite", "Confidentialité et cookies"],
     ["#admin/pilotage?period=year", "Pilotage"],
     ["#contact/service", "Informations du service"],
     ["#desinscription/token", "Désinscription"],

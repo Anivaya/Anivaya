@@ -465,6 +465,8 @@ export const homeEnglish: Record<string, string> = {
   "Gabarit en attente de validation. Les champs surlignés sont à compléter par la direction et le conseil juridique avant toute mise en ligne publique.":
     "Template pending approval. Highlighted fields must be completed by management and legal counsel before any public release.",
   "Mentions légales": "Legal notice",
+  "Mentions légales et CGU": "Legal notice and terms",
+  "Confidentialité et cookies": "Privacy and cookies",
   "Éditeur du site": "Website publisher",
   "[Raison sociale]": "[Company name]",
   ",": ",",
