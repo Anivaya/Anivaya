@@ -12,7 +12,7 @@ export default function PublicFooter() {
       <footer className="site-footer on-dark">
         <div className="wrap">
           <div className="footer__grid">
-            <div>
+            <div className="footer__identity">
               <div className="footer__brand">
                 <span className="footer__badge">
                   <img
@@ -87,7 +87,7 @@ export default function PublicFooter() {
                 </>}
               </ul>
             </div>)}
-            <nav aria-label={t("Contact")}>
+            <nav className="footer__col" aria-label={t("Contact")}>
               <h2>{t("Contact")}</h2>
               <ul>
                 {!isAdmin && (
