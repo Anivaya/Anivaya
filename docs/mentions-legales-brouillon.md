@@ -8,7 +8,7 @@ Gabarit en attente de validation. Les champs surlignés sont à compléter par l
 
 [Raison sociale], [forme juridique] au capital de [montant] €, immatriculée au RCS de [ville] sous le numéro [SIREN]. Siège social : [adresse]. Numéro de TVA intracommunautaire : [numéro].
 
-Directeur ou directrice de la publication : [nom]. Contact : contact@anivaya.fr.
+Directeur ou directrice de la publication : [nom]. Contact : contact@anivaya.com.
 
 ### Hébergement
 

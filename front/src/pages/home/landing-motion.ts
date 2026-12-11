@@ -38,7 +38,7 @@ export function mountLanding(host: HTMLElement, t: (text: string) => string) {
         const section = entry.target as HTMLElement;
         section
           .querySelectorAll<HTMLElement>(
-            ".hero__text > *, .head, .feature, .steps li, .rule, .price-card, .door, .join__intro > *, .legal > *",
+            ".hero__text > *, .head, .feature, .steps li, .rule, .price-card, .door, .join__intro > *, .legal > *, .meeting-home-intro > div:first-child > *, .meeting-home-search, .meeting-home-note",
           )
           .forEach((el, i) => {
             animate(
@@ -52,7 +52,7 @@ export function mountLanding(host: HTMLElement, t: (text: string) => string) {
           });
         section
           .querySelectorAll<HTMLElement>(
-            ".stage, .share__visual, .page-hero__visual",
+            ".stage, .share__visual, .page-hero__visual, .meeting-home-mark, .carnet-demo",
           )
           .forEach((el) =>
             animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 800 }),

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { LegalContent } from "../../shared/legal.ts";
 import { limitedLaunch, testingPreview } from "./preview.ts";
+import { mailConfiguration } from "./mail-config.ts";
 
 export function legalContent(): LegalContent | null {
   if (!process.env.LEGAL_CONTENT_PATH && !process.env.LEGAL_CONTENT_JSON) return null;
@@ -37,6 +38,10 @@ export function validateProductionConfig() {
   for (const name of ["APP_URL", "PUBLIC_SITE_URL", "ALLOWED_ORIGINS", ...(cloud ? ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_STORAGE_BUCKET"] : ["DATABASE_PATH"]), ...(restricted ? [] : mail === "resend" ? ["RESEND_API_KEY", "MAIL_FROM"] : ["SMTP_HOST", "MAIL_FROM"]), "MFA_ENCRYPTION_KEY", ...(restricted || process.env.LEGAL_CONTENT_JSON ? [] : ["LEGAL_CONTENT_PATH"])])
     if (!process.env[name]?.trim()) missing.push(name);
   if (missing.length) throw new Error("Missing production configuration: " + missing.join(", "));
+  if (!restricted) {
+    const { issues } = mailConfiguration();
+    if (issues.length) throw new Error(issues.join(" "));
+  }
   const origin = (name: string) => {
     const value = new URL(process.env[name]!);
     if (value.protocol !== "https:" || value.username || value.password || value.pathname !== "/" || value.search || value.hash || /^(localhost|127\.|0\.0\.0\.0)/.test(value.hostname))

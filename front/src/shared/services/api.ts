@@ -22,6 +22,7 @@ import type {
   AuthUser,
   Profile,
   ProfileInput,
+  ProfilePreferences,
   DirectoryData,
   Booking,
   BookingInput,
@@ -37,6 +38,15 @@ import type {
   ReportInput,
   ThreadUpdate,
 } from "../../../../shared/social.ts";
+import type { MeetingData, MeetingInput } from "../../../../shared/meetings.ts";
+import type {
+  OfferQuote,
+  Plan,
+  Promotion,
+  PromotionInput,
+  PromotionShare,
+  Subscription,
+} from "../../../../shared/offers.ts";
 import type { LeadInput, LeadReceipt } from "../../../../shared/public.ts";
 class RequestError extends Error {
   field?: string;
@@ -144,7 +154,32 @@ export const api = {
     email: string;
     password: string;
     confirmPassword: string;
+    plan?: Plan;
+    promoCode?: string;
   }) => send<AuthUser>("/auth/register", "POST", body),
+  // Offres et codes promotionnels
+  /** Prix d’une offre avec un code ; l’adresse sert aux codes réservés à une personne. */
+  offerQuote: (
+    body: { plan: Plan; promoCode: string; email?: string },
+    signal?: AbortSignal,
+  ) => send<OfferQuote>("/offers/quote", "POST", body, signal),
+  subscription: (signal?: AbortSignal) =>
+    request<Subscription>("/offers", { signal }),
+  upgradeOffer: (body: { plan: Plan; promoCode?: string }) =>
+    send<Subscription>("/offers/upgrade", "POST", body),
+  cancelOffer: () => send<Subscription>("/offers/cancel", "POST", {}),
+  promotions: (signal?: AbortSignal) =>
+    request<Promotion[]>("/promotions", { signal }),
+  savePromotion: (body: PromotionInput, id?: string) =>
+    send<Promotion>(
+      id ? `/promotions/${encodeURIComponent(id)}` : "/promotions",
+      id ? "PUT" : "POST",
+      body,
+    ),
+  sharePromotion: (id: string, body: PromotionShare) =>
+    send<Promotion>(`/promotions/${encodeURIComponent(id)}/share`, "POST", body),
+  deletePromotion: (id: string) =>
+    remove(`/promotions/${encodeURIComponent(id)}`),
   logout: () => send<void>("/auth/logout", "POST", {}),
   // La page gère l’erreur pour conserver le mot de passe du compte venant d’être créé.
   acceptInvitation: (token: string, notifySessionExpired = true) => request<AuthUser>("/account/invitation", {
@@ -154,6 +189,8 @@ export const api = {
     request<import("../../../../shared/admin.ts").InvitationPreview>(`/public/invitation/${token}`, { signal }),
   legal: (signal?: AbortSignal) => request<import("../../../../shared/legal.ts").LegalContent | null>("/public/legal", { signal }),
   saveProfile: (body: ProfileInput) => send<Profile>("/profile", "PATCH", body),
+  savePreferences: (body: Partial<ProfilePreferences>) =>
+    send<Profile>("/profile/preferences", "PATCH", body),
   exportData: (categories: ExportCategory[]) =>
     request<unknown>(`/export?categories=${categories.join(",")}`),
   deleteAccount: (confirmation: string) =>
@@ -229,6 +266,20 @@ export const api = {
     send<Person[]>("/associations", "POST", body),
   share: (body: ShareInput) => send<ShareResult>("/shares", "POST", body),
   revoke: (id: string) => remove(`/shares/${id}`),
+  // Rencontres : annonces partagées, coups de cœur et contact par la messagerie
+  meetings: (signal?: AbortSignal) =>
+    request<MeetingData>("/meetings", { signal }),
+  setMeetingFavorite: (id: string, favorite: boolean) =>
+    send<void>(`/meetings/favorites/${id}`, "PUT", { favorite }),
+  /** Signalement d’une annonce à l’équipe de modération. */
+  reportMeeting: (id: string, reason: string) =>
+    send<void>(`/meetings/profiles/${id}/report`, "POST", { reason }),
+  /** Discussion privée avec le propriétaire d’une annonce (créée au besoin). */
+  contactMeeting: (id: string) =>
+    send<{ thread: string }>(`/meetings/profiles/${id}/contact`, "POST", {}),
+  publishMeeting: (animal: string, body: MeetingInput) =>
+    send<{ id: string }>(`/meetings/animals/${animal}`, "PUT", body),
+  unpublishMeeting: (animal: string) => remove(`/meetings/animals/${animal}`),
   // Communautés, événements et messagerie (données partagées entre comptes)
   social: (signal?: AbortSignal) => request<SocialData>("/social", { signal }),
   saveCommunity: (id: string | undefined, body: CommunityInput) =>

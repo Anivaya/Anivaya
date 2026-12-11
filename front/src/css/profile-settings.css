@@ -1,0 +1,317 @@
+/*
+ * Gestion de profil : menu des rubriques, statut d’abonnement, double authentification
+ * et œil des mots de passe. Chargée en dernier pour l’emporter sur les styles de domaine.
+ */
+
+/* Œil d’affichage du mot de passe : dans le champ, à droite, comme à la connexion. */
+.password-field {
+  position: relative;
+}
+.password-field input {
+  width: 100%;
+  padding-right: 48px;
+}
+.password-field .password-toggle {
+  position: absolute;
+  /* Centré par les marges : un effet d’appui en `transform` ne déplace plus le bouton
+     sous le pointeur (le clic était alors perdu). */
+  top: 0;
+  bottom: 0;
+  right: 4px;
+  width: 39px;
+  height: 39px;
+  min-height: 0;
+  margin: auto 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: none;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+}
+.password-field .password-toggle.password-toggle:active {
+  transform: none;
+}
+.password-field .password-toggle:hover {
+  background: var(--pale, #edf4fc);
+}
+.password-field .password-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Menu des rubriques : pastilles défilantes, puis colonne à gauche sur grand écran. */
+.profile-page:has(> .profile-layout) {
+  max-width: 1120px;
+}
+.profile-content {
+  min-width: 0;
+}
+.profile-page .profile-nav {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 8px;
+  overflow-x: auto;
+  border-bottom: 0;
+  margin: 0 0 22px;
+  padding: 2px 2px 6px;
+  background-image: none;
+}
+.profile-page .profile-nav > button[role="tab"] {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 15px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.profile-page .profile-nav > button[role="tab"] svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: inherit;
+  stroke: currentColor;
+}
+.profile-page .profile-nav > button[role="tab"]:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.profile-page .profile-nav > button[aria-selected="true"],
+.profile-page .profile-nav > button[aria-selected="true"]:hover {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--white);
+  font-weight: 700;
+}
+.profile-page .profile-nav > #tab-suppression:not([aria-selected="true"]) {
+  color: #a52b38;
+}
+@media (min-width: 1181px) {
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 262px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .profile-page .profile-nav {
+    position: sticky;
+    top: 96px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    overflow: visible;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--white);
+  }
+  /* Mêmes couleurs et mêmes formes que les liens de la barre de navigation. */
+  .profile-page .profile-nav > button[role="tab"] {
+    gap: 14px;
+    width: 100%;
+    min-height: 47px;
+    padding: 12px 13px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+  }
+  .profile-page .profile-nav > button[role="tab"] svg {
+    width: 22px;
+    height: 22px;
+  }
+  .profile-page .profile-nav > button[role="tab"]:hover {
+    background: var(--pale);
+    color: var(--muted);
+  }
+  .profile-page .profile-nav > button[aria-selected="true"],
+  .profile-page .profile-nav > button[aria-selected="true"]:hover {
+    background: var(--blue);
+    color: var(--gold);
+    font-weight: 800;
+    box-shadow: 0 6px 16px #1b3b8e2e;
+  }
+  .profile-page .profile-nav > button[aria-selected="true"] svg {
+    stroke-width: 2.2;
+  }
+  /* Suppression du compte : rouge à la place du bleu et de l’or. */
+  .profile-page .profile-nav > #tab-suppression:hover {
+    background: #fff0f2;
+    color: #a52b38;
+  }
+  .profile-page .profile-nav > #tab-suppression[aria-selected="true"],
+  .profile-page .profile-nav > #tab-suppression[aria-selected="true"]:hover {
+    background: #a52b38;
+    color: var(--white);
+    box-shadow: 0 6px 16px #a52b382e;
+  }
+  /* La suppression du compte, à part des autres rubriques. */
+  .profile-page .profile-nav > #tab-suppression {
+    margin-top: 8px;
+  }
+}
+@media (forced-colors: active) {
+  .profile-page .profile-nav > button[aria-selected="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Statut de l’abonnement. */
+.subscription-status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.profile-page .subscription-status-head h2 {
+  margin: 0;
+}
+.subscription-state {
+  flex: none;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #e4f5ea;
+  color: #17603a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.subscription-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 44px;
+  margin: 0 0 16px;
+}
+.subscription-facts dt {
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.subscription-facts dd {
+  margin: 0;
+  font-size: 15px;
+}
+.subscription-status .plan-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #fff3d4;
+  color: #79510b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.subscription-status .plan-tag.plan-gratuit {
+  background: var(--pale);
+  color: var(--blue);
+}
+.profile-page .subscription-status > p {
+  margin: 0 0 18px;
+}
+
+/* Double authentification. */
+.mfa-status.enabled {
+  background: #e4f5ea;
+  color: #17603a;
+}
+.mfa-notice {
+  margin: 14px 0 0;
+  color: #17603a;
+  font-weight: 700;
+}
+.mfa-notice:empty {
+  display: none;
+}
+.mfa-dialog .mfa-step {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.mfa-setup {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+.mfa-setup img {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.mfa-setup code {
+  display: block;
+  margin-top: 8px;
+  word-break: break-all;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.mfa-codes {
+  margin: 0 0 16px;
+}
+.mfa-codes pre {
+  columns: 2;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f6f9fd;
+  font-size: 14px;
+  line-height: 1.8;
+  letter-spacing: 0.5px;
+  user-select: all;
+}
+@media (max-width: 480px) {
+  .mfa-codes pre {
+    columns: 1;
+  }
+}
+/* L’étape et le titre restent à gauche du bouton de fermeture. */
+.mfa-dialog .dialog-top.dialog-top {
+  float: right;
+  margin: 0 0 8px 16px;
+}
+.mfa-dialog .dialog-title {
+  margin-top: 0;
+}
+.mfa-dialog .dialog-copy {
+  clear: both;
+}
+
+/* Actions du bloc d’abonnement : le détail à gauche, la résiliation à droite. */
+.subscription-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.profile-page .subscription-actions .danger-outline {
+  border-color: #a52b38;
+  color: #a52b38;
+  background: #fff;
+}
+.profile-page .subscription-actions .danger-outline:hover {
+  background: #fff0f2;
+  border-color: #a52b38;
+}

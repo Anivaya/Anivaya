@@ -92,6 +92,12 @@ export const adminPages: Record<
     tabs: readonly (readonly [AdminResource, string])[];
   }
 > = {
+  promotions: {
+    title: "Codes promo",
+    intro: "Configurez les réductions proposées à l’inscription.",
+    icon: "gift",
+    tabs: [],
+  },
   dashboard: {
     title: "Tableau de bord",
     intro: "Les demandes à traiter et l’activité de votre plateforme.",

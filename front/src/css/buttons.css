@@ -1304,6 +1304,64 @@ select:not([multiple], [size]) {
 .dialog-top:has(+ .dialog-title) ~ :not(.dialog-title) {
   clear: both;
 }
+/*
+ * Même règle pour toutes les fenêtres qui commencent par un titre : plus de ligne vide
+ * au-dessus, la croix se place à droite du titre.
+ */
+dialog > .dialog-top.dialog-top:has(+ :is(h1, h2, h3)),
+dialog > .dialog-top.dialog-top:has(+ * > :is(h1, h2, h3):first-child) {
+  float: right;
+  min-height: 0;
+  margin: 0 0 8px 16px;
+  padding: 0;
+}
+dialog > .dialog-top:has(+ :is(h1, h2, h3)) + :is(h1, h2, h3),
+dialog
+  > .dialog-top:has(+ * > :is(h1, h2, h3):first-child)
+  + *
+  > :is(h1, h2, h3):first-child {
+  margin-top: 0;
+  min-height: 36px;
+}
+/* Fiche d’un professionnel : l’en-tête (icône, nom) remonte à la hauteur de la croix. */
+dialog > .dialog-top.dialog-top:has(+ .profile-heading) {
+  float: right;
+  min-height: 0;
+  margin: 0 0 8px 16px;
+  padding: 0;
+}
+dialog > .dialog-top:has(+ .profile-heading) + .profile-heading {
+  margin-top: 0;
+}
+dialog > .dialog-top:has(+ .profile-heading) + * ~ * {
+  clear: both;
+}
+/* Parcours en étapes : « Retour » et « Fermer » à gauche, l’action principale à droite. */
+@media (min-width: 621px) {
+  dialog.directory-dialog
+    .dialog-actions.dialog-actions.dialog-actions:not(:has(> .cancel)):has(
+      > :is(.icon-back, .close-action)
+    ) {
+    display: flex;
+    width: auto;
+    max-width: none;
+    margin-left: 0;
+  }
+  dialog.directory-dialog
+    .dialog-actions.dialog-actions
+    > .button:is(.icon-back, .close-action) {
+    width: auto;
+  }
+  dialog.directory-dialog .dialog-actions > :is(.icon-back, .close-action) {
+    order: -1;
+    margin-left: 0;
+    margin-right: auto;
+  }
+}
+dialog > .dialog-top:has(+ :is(h1, h2, h3)) + * ~ *,
+dialog > .dialog-top:has(+ * > :is(h1, h2, h3):first-child) + * ~ * {
+  clear: both;
+}
 
 /* Barre latérale : le lien de la page ouverte passe en gras, texte et icône (trait plus épais). */
 .side-nav a[aria-current="page"] {

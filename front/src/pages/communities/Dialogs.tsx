@@ -167,18 +167,19 @@ export default function SocialDialogView({
       {body}
       {discarding && (
         <div className="social-copy">
-          <p>{tr("Abandonner les modifications non enregistrées ?")}</p>
+          <h3>{tr("Abandonner les modifications ?")}</h3>
+          <p>{tr("Votre saisie n’a pas été enregistrée.")}</p>
           <div className="dialog-actions">
             <button
               type="button"
               className="button outline"
               onClick={() => setDiscarding(false)}
             >
-              {tr("Continuer la saisie")}
+              {tr("Continuer la modification")}
             </button>
             <button
               type="button"
-              className="button outline danger"
+              className="button danger"
               onClick={onClose}
             >
               {tr("Abandonner")}

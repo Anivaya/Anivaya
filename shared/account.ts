@@ -7,6 +7,14 @@ export interface Profile {
   city: string;
   photo: string | null;
   notifications: { reminders: boolean; reservations: boolean; shares: boolean };
+  /** Réglages d’affichage du compte, repris sur tous ses appareils. */
+  preferences?: ProfilePreferences;
+}
+export interface ProfilePreferences {
+  /** null : jamais choisie, la langue du navigateur est gardée. */
+  language: "fr" | "en" | null;
+  /** « Gratuit uniquement » : masque les aperçus des services sur abonnement. */
+  freeOnly: boolean;
 }
 export type ProfileInput = Omit<Profile, "photo"> & {
   photo?: UploadedFile | null;
@@ -59,6 +67,8 @@ export interface DirectoryData {
   favorites: string[];
   bookings: Booking[];
   today: string;
+  /** Premier jour avec un créneau libre, par professionnel (absent : rien dans les 60 jours). */
+  nextSlots?: Record<string, string>;
 }
 
 export const exportCategories = [
@@ -76,6 +86,8 @@ export interface AuthUser {
   adminRole?: import("./admin.ts").AdminRole;
   /** Compte de démonstration : sa suppression recrée un espace d’exemple. */
   demo: boolean;
+  /** Offre du compte : Rencontres et les services sur abonnement demandent Anivaya+ ou Famille. */
+  plan: import("./offers.ts").Plan;
   profile: Profile;
 }
 

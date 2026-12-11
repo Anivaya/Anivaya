@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { pushPreference } from "./preferences.ts";
 
 export const languages = [
   { code: "fr", name: "Français" },
@@ -36,16 +37,17 @@ export function useLanguage() {
     getLanguage,
     () => "fr" as Language,
   );
-  return [
-    language,
-    (value: Language) => {
-      memory = value;
-      try {
-        if (storageAvailable) localStorage.setItem(key, value);
-      } catch {
-        storageAvailable = false;
-      }
-      window.dispatchEvent(new Event(changed));
-    },
-  ] as const;
+  return [language, (value: Language) => setLanguage(value)] as const;
+}
+/** Change la langue ; `save` l’enregistre aussi dans le profil du compte connecté. */
+export function setLanguage(value: Language, save = true) {
+  const previous = getLanguage();
+  memory = value;
+  try {
+    if (storageAvailable) localStorage.setItem(key, value);
+  } catch {
+    storageAvailable = false;
+  }
+  if (previous !== value) window.dispatchEvent(new Event(changed));
+  if (save) pushPreference({ language: value });
 }

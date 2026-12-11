@@ -38,12 +38,22 @@ Comptes de démonstration (aucun n’est présélectionné sur la page de connex
 
 | Identifiant | Mot de passe | Espace |
 |---|---|---|
-| test@gmail.com | [REDACTED_DEMO_PASSWORD] | Particulier, foyer de Camille avec Nala et Milo |
-| test2@gmail.com | [REDACTED_DEMO_PASSWORD] | Particulier |
-| test3@gmail.com | [REDACTED_DEMO_PASSWORD] | Particulier |
+| test@gmail.com | [REDACTED_DEMO_PASSWORD] | Particulier, foyer de Camille avec Nala et Milo — offre Anivaya+ |
+| test2@gmail.com | [REDACTED_DEMO_PASSWORD] | Particulier — offre Anivaya+ |
+| test3@gmail.com | [REDACTED_DEMO_PASSWORD] | Particulier — offre Anivaya+ |
+| gratuit@anivaya.test | [REDACTED_DEMO_PASSWORD] | Particulier gratuit (Julie Petit), avec des données d’exemple |
+| famille@anivaya.test | [REDACTED_DEMO_PASSWORD] | Particulier Famille (Thomas Bernard) |
 | admin@anivaya.fr | [REDACTED_DEMO_PASSWORD] | Administrateur |
 
 Chacun a son propre espace d’exemple. Aucun e-mail n’est jamais envoyé à ces adresses, qui ne nous appartiennent pas ; leur mot de passe ne peut pas être modifié. Supprimer un compte de démonstration recrée son espace d’exemple au lieu de le faire disparaître.
+
+### Offres et codes promo
+
+Trois niveaux cumulatifs : **Gratuit**, **Anivaya+** (5,99 € / mois) et **Famille** (9,99 € / mois), définis dans `shared/offers.ts`. Rencontres est réservé aux offres payantes : l’API le refuse aux comptes gratuits (403) et l’espace affiche l’écran d’accès. Le compte gratuit voit les services sur abonnement grisés, avec le filtre « Gratuit uniquement » pour les masquer ; « Mon abonnement » présente l’offre du compte et les niveaux supérieurs.
+
+**Aucun paiement n’est encaissé.** La variable `OFFERS_CHECKOUT` décide de la souscription : `simulated` enregistre l’offre choisie sans règlement (valeur par défaut en développement et dans les espaces de démonstration), `closed` garde tous les comptes sur l’offre gratuite et remet la liste d’attente sur les tarifs (valeur par défaut en production). Le branchement d’un prestataire de paiement reste à faire avant d’ouvrir la souscription en production.
+
+Les codes promo se gèrent dans Administration > Codes promo (rôle Administrateur) : réduction de 1 à 100 % appliquée à chaque renouvellement, activation, date limite facultative, une utilisation par utilisateur, limite globale facultative. Un code se partage dans les notifications de tous les particuliers ou d’une seule adresse, tout de suite ou à une date programmée. En développement, `BIENVENUE10` et `ANIVAYA20` sont créés au premier démarrage. Un compte de démonstration retrouve son offre de départ à chaque connexion.
 
 En développement uniquement, l’administration ajoute une seule fois, à la première ouverture d’une page admin, 24 foyers d’exemple (`sample-01` à `sample-24`, adresses en `@foyers.example`, défini dans `back/api/admin-samples.ts`). Inscrits sur les onze derniers mois dans cinq villes et quatre origines, avec des animaux, des rappels et une activité datée, ils alimentent Utilisateurs et le Pilotage. Ils n’ont aucun mot de passe utilisable. Le même jeu ajoute des dossiers à tous les états dans chaque rubrique : signalements, recours, demandes, imports, retours, annonces, guides, suppressions, alertes de sécurité, équipe et historique.
 
@@ -55,7 +65,7 @@ Chaque compte, y compris les comptes de démonstration, dispose d’une base dan
 
 Copiez `.env.example` en `.env` à la racine (jamais commité) :
 
-- **E-mails** (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `APP_URL`) : mot de passe oublié (lien valable une heure, à usage unique), invitations de l’équipe, partages de documents, confirmations, déplacements et annulations de réservation, accusé de réception et réponses du support, décisions de modération, rappels selon le délai choisi (vérifiés toutes les heures, si « Rappels » est activé dans les préférences). Sans `SMTP_HOST`, chaque e-mail est déposé dans `back/database/data/outbox/` pour être consulté. Aucun e-mail n’est envoyé aux adresses des comptes de démonstration ni aux domaines réservés (`.example`, `.test`).
+- **E-mails** : Resend HTTPS (`MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM`) ou SMTP, avec `MAIL_REPLY_TO` facultatif et `APP_URL` pour les liens. Les parcours couverts sont le mot de passe oublié, les invitations, les partages, les réservations, le support, les formulaires publics, la modération et les rappels. `MAIL_PROVIDER=outbox` conserve les messages localement ; `disabled` bloque l’envoi. Les erreurs temporaires Resend sont retentées avec une même clé d’idempotence. Une invitation non envoyée fournit un lien manuel à l’administration. Diagnostic sans envoi : `npm run mail:check`. Configuration du domaine et test réel : [guide des e-mails](deploy/MAIL.md). Aucun e-mail n’est envoyé aux comptes de démonstration exclus ni aux domaines réservés (`.example`, `.test`).
 - **Import par IA** (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`) : le document (photo ou PDF) est lu par un modèle choisi sur OpenRouter (gratuit par défaut pour les tests, `anthropic/claude-haiku-5.5` conseillé en production) ; les champs proposés sont vérifiés par la personne, puis le document, l’identité, l’événement et le rappel choisis sont enregistrés dans le carnet. Sans clé, l’import affiche un message de configuration.
 
 Les réservations sont sans paiement en ligne : aucun débit ni remboursement n’est effectué. Les messages confirment la réservation et indiquent le tarif annoncé, sans reçu de paiement.

@@ -320,7 +320,7 @@ export default function EmergencySheet({
                     )}
                     <p className="muted">
                       {tr(
-                        "Le QR ouvre sa fiche publique. Sauvegardez pour publier vos choix de visibilité.",
+                        "Le QR ouvre sa fiche publique. Enregistrez pour publier vos choix de visibilité.",
                       )}
                     </p>
                     <div className="actions">
@@ -329,7 +329,7 @@ export default function EmergencySheet({
                         disabled={busy || loading || !sheet.qrSvg}
                         onClick={save}
                       >
-                        {busy ? tr("Sauvegarde…") : tr("Sauvegarder")}
+                        {busy ? tr("Enregistrement…") : tr("Enregistrer")}
                       </button>
                       {downloads}
                       {saved && (
@@ -360,8 +360,8 @@ export default function EmergencySheet({
                     </p>
                     <button className="button" disabled={busy} onClick={save}>
                       {busy
-                        ? tr("Sauvegarde…")
-                        : tr("Sauvegarder la désactivation")}
+                        ? tr("Enregistrement…")
+                        : tr("Enregistrer la désactivation")}
                     </button>
                   </>
                 )}

@@ -87,6 +87,29 @@ test("Fonctions réelles : mot de passe oublié, partage entre comptes et e-mail
   db.prepare("INSERT INTO admin_invitations (id,email,role,invited_by,created_at,expires_at,token_hash) VALUES (?,?,?,?,?,?,?)")
     .run("reset-invitation", "alice@anivaya-courrier.fr", "Support", "admin@anivaya.fr", new Date().toISOString(), new Date(Date.now() + 86400000).toISOString(), createHash("sha256").update(invitationToken).digest("hex"));
 
+  await t.test("une réinitialisation peut être redemandée immédiatement après un refus du fournisseur", async t => {
+    const email = "retry@anivaya-courrier.fr";
+    await register("Retry", email, "Solide-mot 3");
+    const saved = { MAIL_PROVIDER: process.env.MAIL_PROVIDER, RESEND_API_KEY: process.env.RESEND_API_KEY, MAIL_FROM: process.env.MAIL_FROM };
+    Object.assign(process.env, { MAIL_PROVIDER: "resend", RESEND_API_KEY: "fixture-key", MAIL_FROM: "Anivaya <sender@anivaya.test>" });
+    t.after(() => { for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value; });
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    t.mock.method(globalThis, "fetch", (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      if (String(input) === "https://api.resend.com/emails") {
+        calls++;
+        return Promise.resolve(calls === 1 ? new Response("rejected", { status: 403 }) : Response.json({ id: "email-id" }));
+      }
+      assert.ok(String(input).startsWith(base));
+      return originalFetch(input, init);
+    });
+    assert.equal((await request("/auth/password-reset", "POST", { email })).status, 204);
+    assert.equal((await request("/auth/password-reset", "POST", { email })).status, 204);
+    assert.equal(calls, 2);
+    assert.equal((await request("/auth/password-reset", "POST", { email: "unknown@anivaya-courrier.fr" })).status, 204);
+    assert.equal(calls, 2);
+  });
+
   await t.test(
     "le lien reçu par e-mail change réellement le mot de passe",
     async () => {

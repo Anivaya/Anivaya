@@ -141,6 +141,7 @@ export const publicEnglish: Record<string, string> = {
   "Fiche suspendue": "Listing suspended",
   "Fiche rétablie": "Listing restored",
   "Profil masqué": "Profile hidden",
+  "Annonce retirée": "Listing removed",
   "Profil rétabli": "Profile restored",
   "Décision maintenue": "Decision upheld",
   "Réexamen demandé": "New review requested",

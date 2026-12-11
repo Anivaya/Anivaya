@@ -70,14 +70,55 @@ test("Double authentification : confirmation, chiffrement, anti-rejeu et secours
     .get<{ secret: string }>()!.secret;
   assert.ok(!stored.includes(data.secret));
   const code = totp(decode32(data.secret));
-  const enabled = await call("/account/mfa", {
-    action: "enable",
-    password: DEMO_PASSWORD,
+  // Rien n’est actif tant que le code de l’application n’a pas été vérifié.
+  assert.equal(
+    (await call("/account/mfa", { action: "confirm", mfaCode: "AAAA" })).status,
+    400,
+  );
+  assert.equal(
+    (
+      await call("/account/mfa", {
+        action: "verify",
+        mfaCode: code === "000000" ? "111111" : "000000",
+      })
+    ).status,
+    400,
+  );
+  const verified = await call("/account/mfa", {
+    action: "verify",
     mfaCode: code,
   });
-  assert.equal(enabled.status, 200);
-  const { codes } = (await enabled.json()) as { codes: string[] };
+  assert.equal(verified.status, 200);
+  const { codes } = (await verified.json()) as { codes: string[] };
   assert.equal(codes.length, 8);
+  // Les codes de secours sont remis, mais la protection attend la saisie de l’un d’eux.
+  assert.deepEqual(await (await call("/account/mfa")).json(), {
+    enabled: false,
+    recoveryRemaining: 0,
+  });
+  const stillOpen = await call("/auth/login", credentials);
+  assert.equal(stillOpen.status, 200);
+  cookie = stillOpen.headers.get("set-cookie")!.split(";")[0];
+  const wrong = await call("/account/mfa", {
+    action: "confirm",
+    mfaCode: "0000000000000000",
+  });
+  assert.equal(wrong.status, 400);
+  assert.equal(((await wrong.json()) as { field: string }).field, "mfaCode");
+  const enabled = await call("/account/mfa", {
+    action: "confirm",
+    mfaCode: codes[7].toLowerCase(),
+  });
+  assert.equal(enabled.status, 200);
+  // Le code saisi pour confirmer reste utilisable.
+  assert.deepEqual(await (await call("/account/mfa")).json(), {
+    enabled: true,
+    recoveryRemaining: 8,
+  });
+  assert.equal(
+    (await call("/account/mfa", { action: "verify", mfaCode: code })).status,
+    409,
+  );
   const recovery = db
     .prepare("SELECT recovery FROM account_mfa WHERE account='demo-admin'")
     .get<{ recovery: string }>()!.recovery;

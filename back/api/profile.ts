@@ -1,5 +1,5 @@
 import type { Database, Input } from "../database/types.ts";
-import type { Profile } from "../../shared/account.ts";
+import type { Profile, ProfilePreferences } from "../../shared/account.ts";
 import { transaction } from "../database/connection.ts";
 import {
   ApiError,
@@ -21,6 +21,7 @@ interface ProfileRow {
   photo: Uint8Array | number | null;
   photo_type: string | null;
   notifications: string;
+  preferences: string;
   updated_at: string;
 }
 const notificationKeys = ["reminders", "reservations", "shares"] as const;
@@ -31,6 +32,22 @@ function notificationValues(value: unknown): Profile["notifications"] {
     throw new ApiError(400, "Préférences invalides.");
   const { reminders, reservations, shares } = input as Profile["notifications"];
   return { reminders, reservations, shares };
+}
+
+function preferenceValues(stored: string): ProfilePreferences {
+  let value: Partial<ProfilePreferences> = {};
+  try {
+    value = JSON.parse(stored || "{}") ?? {};
+  } catch {
+    // Valeur illisible : réglages par défaut.
+  }
+  return {
+    language:
+      value.language === "fr" || value.language === "en"
+        ? value.language
+        : null,
+    freeOnly: value.freeOnly === true,
+  };
 }
 
 function photoValue(value: unknown) {
@@ -59,7 +76,13 @@ function photoValue(value: unknown) {
 
 export function profileRepository(db: Database) {
   const row = (withPhoto = false) =>
-    db.prepare(withPhoto ? "SELECT * FROM user_profile WHERE id=1" : "SELECT name,email,phone,city,postal_code,length(photo) AS photo,photo_type,notifications,updated_at FROM user_profile WHERE id=1").get<ProfileRow>()!;
+    db
+      .prepare(
+        withPhoto
+          ? "SELECT * FROM user_profile WHERE id=1"
+          : "SELECT name,email,phone,city,postal_code,length(photo) AS photo,photo_type,notifications,preferences,updated_at FROM user_profile WHERE id=1",
+      )
+      .get<ProfileRow>()!;
   const get = (): Profile => {
     const p = row();
     return {
@@ -72,6 +95,7 @@ export function profileRepository(db: Database) {
         ? `/api/profile/photo?v=${encodeURIComponent(p.updated_at)}`
         : null,
       notifications: JSON.parse(p.notifications),
+      preferences: preferenceValues(p.preferences),
     };
   };
   return {
@@ -81,6 +105,24 @@ export function profileRepository(db: Database) {
       if (!(p.photo instanceof Uint8Array) || !p.photo_type)
         throw new ApiError(404, "Aucune photo disponible.");
       return { content: p.photo, type: p.photo_type };
+    },
+    /** Langue et « Gratuit uniquement » : seuls les réglages envoyés changent. */
+    savePreferences(data: Input): Profile {
+      const next = preferenceValues(row().preferences);
+      if (data.language !== undefined) {
+        if (data.language !== "fr" && data.language !== "en")
+          throw new ApiError(400, "Langue invalide.", "language");
+        next.language = data.language;
+      }
+      if (data.freeOnly !== undefined) {
+        if (typeof data.freeOnly !== "boolean")
+          throw new ApiError(400, "Préférences invalides.", "freeOnly");
+        next.freeOnly = data.freeOnly;
+      }
+      db.prepare("UPDATE user_profile SET preferences=? WHERE id=1").run(
+        JSON.stringify(next),
+      );
+      return get();
     },
     save(data: Input): Profile {
       const name = text(data.name, "name", 120),

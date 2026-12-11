@@ -14,6 +14,8 @@ import { exportAccount } from "./export.ts";
 import { socialService } from "./social.ts";
 import { pruneCompactDemo } from "./compact-demo.ts";
 import type { SocialService } from "./social.ts";
+import { meetingService } from "./meetings.ts";
+import type { MeetingService } from "./meetings.ts";
 import { directoryRepository } from "./directory.ts";
 import { prepareBookingStore, migrateBookings } from "./booking-store.ts";
 import { profileRepository } from "./profile.ts";
@@ -27,7 +29,8 @@ import { ApiError, text, clientAddress } from "./validation.ts";
 import { rateLimiter } from "./rate-limit.ts";
 import { legalContent } from "./config.ts";
 import { mailDelivers } from "./mail.ts";
-import { aiImportAvailable, emailFormsAvailable, testingPreview, previewBlocksEmailRoute } from "./preview.ts";
+import { aiImportAvailable, emailFormsAvailable, offersCheckout, testingPreview, previewBlocksEmailRoute } from "./preview.ts";
+import { offerService, type OfferService } from "./offers.ts";
 import { translationCatalogue } from "../../shared/translations/catalogue.ts";
 import { downloadName } from "../../shared/document-file.ts";
 
@@ -47,6 +50,8 @@ interface RequestContext {
   auth: Authentication | null;
   /** Administration : dossiers de la base centrale ; absente sans authentification. */
   admin: AdminService | null;
+  /** Offres et codes promotionnels ; absents sans authentification. */
+  offers: OfferService | null;
   params: string[];
   query: URLSearchParams;
   body: () => Promise<Input>;
@@ -59,6 +64,8 @@ interface WorkspaceContext extends RequestContext {
   directory: ReturnType<typeof directoryRepository>;
   /** Communautés partagées entre comptes ; absentes sans authentification. */
   social: SocialService | null;
+  /** Rencontres (annonces et coups de cœur) ; absentes sans authentification. */
+  meetings: MeetingService | null;
   /** Documents partagés entre comptes ; absents sans authentification. */
   access: SharedAccess | null;
 }
@@ -137,13 +144,24 @@ function requireAdmin(admin: AdminService | null) {
   if (!admin) throw new ApiError(404, "Cette route est introuvable.");
   return admin;
 }
+function requireOffers(offers: OfferService | null) {
+  if (!offers) throw new ApiError(404, "Cette route est introuvable.");
+  return offers;
+}
+/** Les codes promotionnels se gèrent avec le rôle Administrateur, lu en base. */
+function promotionAdmin({ admin, offers, account }: WorkspaceContext) {
+  if (requireAdmin(admin).authorize(account!) !== "Administrateur")
+    throw new ApiError(403, "Accès réservé à l’administration.");
+  return requireOffers(offers);
+}
 
 // Routes accessibles sans session.
 const open = router<RequestContext>();
 open.get("/api/health", () => ({ status: "ok" }));
-open.get("/api/public/settings", () => ({
+open.get("/api/public/settings", ({ offers }) => ({
   legal: legalContent(), emailFormsAvailable: emailFormsAvailable(),
   aiImportAvailable: aiImportAvailable(), testingPreview: testingPreview(), mailDelivery: mailDelivers(),
+  checkout: offers?.checkout ?? false,
 }) satisfies import("../../shared/public-settings.ts").PublicSettings);
 open.get("/api/public/legal", () => legalContent());
 /** Catalogues sérialisés une seule fois : ils ne changent qu’avec le code. */
@@ -217,6 +235,11 @@ open.post(
     requireAuth(auth).register(request, response, await body()),
   201,
 );
+// Prix d’une offre et vérification d’un code, à l’inscription comme depuis l’espace.
+open.post("/api/offers/quote", async ({ auth, offers, request, body }) => {
+  const account = auth?.current(request);
+  return requireOffers(offers).quote(await body(), account?.email);
+});
 open.post("/api/auth/logout", ({ auth, request, response }) => {
   requireAuth(auth).logout(request, response);
 });
@@ -312,13 +335,18 @@ api.patch("/api/profile", async ({ auth, account, profile, body }) =>
     ? auth.saveProfile(account, await body())
     : profile.save(await body()),
 );
+api.patch("/api/profile/preferences", async ({ profile, body }) =>
+  profile.savePreferences(await body()),
+);
 api.get("/api/profile/photo", ({ profile }) => new FileReply(profile.photo()));
 
 api.delete(
   "/api/account",
-  async ({ auth, account, social, response, body }) => {
+  async ({ auth, account, social, meetings, offers, response, body }) => {
     const data = await body();
     requireAuth(auth).deleteAccount(response, account!, data);
+    offers?.removeAccount(account!.id);
+    meetings?.removePerson(account!.id);
     social?.removePerson(account!.id);
   },
 );
@@ -344,14 +372,21 @@ api.post(
   async ({ auth, admin, account, request, body }) => {
     const sessions = requireAuth(auth),
       data = await body();
-    if (!(await sessions.verifyPassword(account!, data.password)))
-      throw new ApiError(400, "Mot de passe incorrect.", "password");
     const action = text(data.action, "action", 20);
+    // Les deux étapes qui suivent la préparation prouvent autre chose que le mot de
+    // passe : le code de l’application (dont le secret n’a été remis qu’après le mot de
+    // passe), puis un des codes de secours tout juste affichés.
+    const activation = action === "verify" || action === "confirm";
+    if (
+      !activation &&
+      !(await sessions.verifyPassword(account!, data.password))
+    )
+      throw new ApiError(400, "Mot de passe incorrect.", "password");
     if (action === "setup")
       return sessions.mfa.setup(account!.id, account!.email);
     const result = sessions.mfa.change(account!.id, action, data.mfaCode);
     // Un changement de seconde vérification ferme les autres sessions du compte.
-    sessions.revokeOtherSessions(request, account!);
+    if (action !== "verify") sessions.revokeOtherSessions(request, account!);
     if (action === "disable")
       admin?.securityEvent(
         "Double authentification désactivée",
@@ -385,6 +420,10 @@ api.get("/api/export", (context) =>
         context.social && context.account
           ? socialUser(context).social.exportFor(context.account.id)
           : null,
+      meetingsExport: () =>
+        context.meetings && context.account
+          ? context.meetings.exportFor(context.account.id)
+          : null,
     },
     context.query.get("categories"),
   ),
@@ -411,6 +450,64 @@ function socialUser({
   return { social, me: account.id };
 }
 const bodyOf = (context: WorkspaceContext) => context.body();
+
+// Rencontres : annonces partagées, coups de cœur et prise de contact par la messagerie.
+function meetingUser(context: WorkspaceContext) {
+  const { me } = socialUser(context);
+  if (!context.meetings)
+    throw new ApiError(404, "Cette route est introuvable.");
+  if (context.offers && !context.offers.paid(me))
+    throw new ApiError(
+      403,
+      "Rencontres est réservé aux offres Anivaya+ et Famille.",
+    );
+  return { meetings: context.meetings, me };
+}
+/** Photo de l’animal à recopier dans son annonce, ou null. */
+function animalPicture({ repository }: WorkspaceContext, animal: string) {
+  try {
+    return repository.animalPhoto(animal);
+  } catch {
+    return null;
+  }
+}
+api.get("/api/meetings", (context) => {
+  const { meetings, me } = meetingUser(context);
+  return meetings.view(me);
+});
+api.put("/api/meetings/favorites/:id", async (context) => {
+  const { meetings, me } = meetingUser(context);
+  meetings.favorite(me, context.params[0], (await bodyOf(context)).favorite);
+});
+api.post("/api/meetings/profiles/:id/report", async (context) => {
+  const { meetings, me } = meetingUser(context);
+  meetings.report(me, context.params[0], await bodyOf(context));
+});
+api.post("/api/meetings/profiles/:id/contact", (context) => {
+  const { meetings, me } = meetingUser(context);
+  return meetings.contact(me, context.params[0]);
+});
+api.get("/api/meetings/profiles/:id/photo", (context) => {
+  const { meetings, me } = meetingUser(context);
+  return new FileReply(meetings.photo(me, context.params[0]));
+});
+api.put("/api/meetings/animals/:id", async (context) => {
+  const { meetings, me } = meetingUser(context);
+  const animal = context.repository
+    .allAnimals()
+    .find((a) => a.id === context.params[0]);
+  if (!animal) throw new ApiError(404, "Animal introuvable.");
+  return meetings.publish(
+    me,
+    animal,
+    animalPicture(context, animal.id),
+    await bodyOf(context),
+  );
+});
+api.delete("/api/meetings/animals/:id", (context) => {
+  const { meetings, me } = meetingUser(context);
+  meetings.unpublish(me, context.params[0]);
+});
 
 // Communautés, événements et messagerie.
 api.get("/api/social", (context) => {
@@ -578,6 +675,42 @@ api.get("/api/support", ({ admin, account }) =>
   requireAdmin(admin).mine(account!),
 );
 
+// Abonnement du compte connecté et passage à une offre supérieure.
+api.get("/api/offers", ({ offers, account }) =>
+  requireOffers(offers).view(account!),
+);
+api.post("/api/offers/upgrade", async ({ offers, account, body }) =>
+  requireOffers(offers).upgrade(account!, await body()),
+);
+// Résiliation : retour à l’offre gratuite, les annonces Rencontres sont retirées.
+api.post("/api/offers/cancel", ({ offers, meetings, account }) => {
+  const view = requireOffers(offers).cancel(account!);
+  meetings?.removeListings(account!.id);
+  return view;
+});
+// Codes promotionnels : création, modification, diffusion et suppression.
+api.get("/api/promotions", (context) => promotionAdmin(context).list());
+api.post(
+  "/api/promotions",
+  async (context) => promotionAdmin(context).save(await context.body()),
+  201,
+);
+api.put("/api/promotions/:id", async (context) =>
+  promotionAdmin(context).save(
+    await context.body(),
+    decodeURIComponent(context.params[0]),
+  ),
+);
+api.post("/api/promotions/:id/share", async (context) =>
+  promotionAdmin(context).publish(
+    decodeURIComponent(context.params[0]),
+    await context.body(),
+  ),
+);
+api.delete("/api/promotions/:id", (context) => {
+  promotionAdmin(context).remove(decodeURIComponent(context.params[0]));
+});
+
 // Administration : l’autorisation vient du rôle enregistré en base, jamais du client.
 api.get("/api/admin/overview", ({ admin, account }) =>
   requireAdmin(admin).overview(account!),
@@ -699,6 +832,12 @@ api.get("/api/dashboard", async (context) => {
   // Les notifications des communautés d’exemple arrivent dès la première visite.
   if (context.social) socialUser(context);
   await repository.emergency.upgradePublicLinks();
+  // Codes promotionnels diffusés à ce compte : visibles à leur date, retirés ensuite.
+  if (context.offers && context.account)
+    repository.notifications.sync(
+      "promo-",
+      context.offers.notices(context.account),
+    );
   const dashboard = repository.dashboard();
   // Invitations venues d’autres comptes, puis les exemples propres à l’espace.
   if (context.access && context.account)
@@ -717,11 +856,20 @@ api.post(
 api.get("/api/animals/:id", ({ repository, params }) =>
   repository.animalRecord(params[0]),
 );
-api.patch("/api/animals/:id", async ({ repository, params, body }) =>
-  repository.editAnimal(params[0], await body()),
-);
-api.delete("/api/animals/:id", ({ repository, params }) => {
+api.patch("/api/animals/:id", async (context) => {
+  const { repository, params, meetings, account } = context;
+  const result = await repository.editAnimal(params[0], await context.body());
+  // L’annonce de rencontre suit le profil de l’animal (nom, race, photo, stérilisation).
+  if (meetings && account) {
+    const animal = repository.allAnimals().find((a) => a.id === params[0]);
+    if (animal)
+      meetings.refresh(account.id, animal, animalPicture(context, animal.id));
+  }
+  return result;
+});
+api.delete("/api/animals/:id", ({ repository, params, meetings, account }) => {
   repository.deleteAnimal(params[0]);
+  if (account) meetings?.forget(account.id, params[0]);
 });
 api.get(
   "/api/animals/:id/photo",
@@ -891,7 +1039,36 @@ export function createApi(
         },
         empty,
       );
+    const meetings =
+      social &&
+      meetingService(database, social, empty, {
+        report: (id) => admin?.syncSocialReports(id),
+      });
     const admin = auth && adminService(database, auth, empty);
+    const offers =
+      auth &&
+      offerService(
+        database,
+        {
+          byEmail: (email) =>
+            auth.accounts().find((account) => account.email === email),
+          isTeam: (account) =>
+            !!database
+              .prepare("SELECT 1 FROM admin_members WHERE account=?")
+              .get(account.id),
+        },
+        empty,
+        // Les espaces de démonstration ne règlent rien : l’offre y est toujours simulée.
+        !!database.previewDemo || offersCheckout(),
+      );
+    if (auth && offers) {
+      auth.hooks.plan = offers.plan;
+      auth.hooks.checkSignup = offers.checkSignup;
+      auth.hooks.signup = offers.signup;
+      auth.hooks.demoLogin = offers.resetDemo;
+    }
+    // Les annonces de rencontre signalées se lisent et se retirent depuis la modération.
+    if (admin && meetings) admin.hooks.meetings = meetings;
     admin?.syncSocialReports();
     if (auth) prepareBookingStore(database);
     const ready = auth?.ready.then(() => {
@@ -911,7 +1088,9 @@ export function createApi(
       ready,
       auth,
       social,
+      meetings,
       admin,
+      offers,
       access,
       close() {
         stopReminders?.();
@@ -937,7 +1116,7 @@ export function createApi(
     account: Account | null,
     selected: typeof normal,
   ) {
-    const { auth, db, social, access } = selected;
+    const { auth, db, social, meetings, access } = selected;
     const own = auth && account ? auth.workspace(account) : db;
     const publicURL =
       auth && account
@@ -954,6 +1133,7 @@ export function createApi(
       profile: profileRepository(own),
       directory: directoryRepository(own, auth && account ? { db, account: account.id } : undefined),
       social,
+      meetings,
       access,
     };
   }
@@ -987,6 +1167,8 @@ export function createApi(
         limits.consume("invitation-preview", address, 30, 15 * 60_000);
       if (request.method === "POST" && /^\/api\/public\/emergency\/[^/]+\/report$/.test(url.pathname))
         limits.consume("public-report", address, 10, 15 * 60_000);
+      if (request.method === "POST" && url.pathname === "/api/offers/quote")
+        limits.consume("offer-quote", address, 60, 15 * 60_000);
       let parsedBody: Promise<Input> | undefined;
       const body = () => (parsedBody ??= readJson(request).then(value => {
         if (url.pathname === "/api/public/contact" && typeof value.email === "string")
@@ -1014,13 +1196,14 @@ export function createApi(
       )?.[1];
       if (publicToken)
         selected = sandboxes.find(service => service.auth?.publicOwner(publicToken)) || normal;
-      const { auth, admin } = selected;
+      const { auth, admin, offers } = selected;
       const context = {
         publicSite,
         request,
         response,
         auth,
         admin,
+        offers,
         query: url.searchParams,
         body,
       };
@@ -1039,6 +1222,8 @@ export function createApi(
         throw new ApiError(401, "Connectez-vous pour accéder à votre espace.");
       if (account && !["GET", "HEAD", "OPTIONS"].includes(request.method || ""))
         limits.consume("account-write", account.id, 120, 60_000);
+      if (account && request.method === "POST" && url.pathname === "/api/account/mfa")
+        limits.consume("mfa-change", account.id, 20, 15 * 60_000);
       if (account && request.method === "POST" && url.pathname === "/api/account/password")
         limits.consume("password-change", account.id, 10, 15 * 60_000);
       if (account && request.method === "POST" && url.pathname === "/api/account/invitation")

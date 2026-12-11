@@ -687,7 +687,7 @@ export default function AdminDialog({
               autoFocus
               onClick={() => setDiscard(false)}
             >
-              {tr("Continuer la saisie")}
+              {tr("Continuer la modification")}
             </button>
             <button className="button danger" onClick={onClose}>
               {tr("Abandonner")}

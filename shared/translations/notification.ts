@@ -23,11 +23,42 @@ export function notificationText(
         "{0} souhaite devenir votre ami",
       ],
       ["shares", /^(.+) vous partage « (.+) »$/s, "{0} vous partage « {1} »"],
+      [
+        "reservations",
+        /^Rendez-vous confirmé · (.+)$/s,
+        "Rendez-vous confirmé · {0}",
+      ],
+      [
+        "reservations",
+        /^Rendez-vous déplacé · (.+)$/s,
+        "Rendez-vous déplacé · {0}",
+      ],
+      [
+        "reservations",
+        /^Rendez-vous annulé · (.+)$/s,
+        "Rendez-vous annulé · {0}",
+      ],
+      [
+        "account",
+        /^L’annonce de (.+) a été retirée$/s,
+        "L’annonce de {0} a été retirée",
+      ],
     ];
     for (const [category, pattern, template] of templates) {
       const match = notification.category === category && pattern.exec(source);
       if (match) return tr(template, match.slice(1));
     }
+  } else if (notification.category === "account") {
+    // Code promotionnel diffusé par l’administration.
+    const match =
+      /^([A-Z0-9_-]+) : −(\d+) % à chaque renouvellement\. Une utilisation par utilisateur\.$/.exec(
+        source,
+      );
+    if (match)
+      return tr(
+        "{0} : −{1} % à chaque renouvellement. Une utilisation par utilisateur.",
+        match.slice(1),
+      );
   } else if (notification.category === "shares") {
     const match = /^Document de (.+), en lecture seule jusqu’au (.+)\.$/s.exec(
       source,
@@ -57,6 +88,7 @@ export function notificationText(
           "Votre partage est prêt",
           "Vos documents sont à portée de main",
           "Bienvenue dans votre espace Anivaya",
+          "Un code promo pour vous",
         ]
       : [
           "À faire aujourd’hui.",
@@ -67,6 +99,7 @@ export function notificationText(
           "Retrouvez les accès accordés et vos personnes de confiance.",
           "Le dossier de vos compagnons est disponible.",
           "Personnalisez votre photo et vos coordonnées pour vous sentir chez vous.",
+          "L’équipe de modération l’a retirée à la suite d’un signalement. Vous pouvez publier une annonce corrigée.",
         ];
   return systemCopy.includes(source) ? tr(source) : source;
 }

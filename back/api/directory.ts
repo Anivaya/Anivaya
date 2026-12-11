@@ -7,6 +7,7 @@ import type {
 } from "../../shared/account.ts";
 import { transaction } from "../database/connection.ts";
 import { appUrl, sendMail } from "./mail.ts";
+import { profileRepository } from "./profile.ts";
 import {
   ApiError,
   text,
@@ -35,7 +36,10 @@ function isPast(booking: Booking) {
   return `${booking.date} ${booking.time}` <= now;
 }
 
-export function directoryRepository(db: Database, shared?: { db: Database; account: string }) {
+export function directoryRepository(
+  db: Database,
+  shared?: { db: Database; account: string },
+) {
   const store = shared?.db ?? db;
   const table = shared ? "shared_bookings" : "bookings";
   const ownerWhere = shared ? " WHERE account=?" : "";
@@ -45,7 +49,12 @@ export function directoryRepository(db: Database, shared?: { db: Database; accou
       .prepare("SELECT data FROM professionals ORDER BY rowid")
       .all<{ data: string }>()
       .map((p): Professional => JSON.parse(p.data))
-      .filter((p) => !p.fictional || store.previewDemo === "sample" || process.env.ANIVAYA_TESTING_PREVIEW === "1");
+      .filter(
+        (p) =>
+          !p.fictional ||
+          store.previewDemo === "sample" ||
+          process.env.ANIVAYA_TESTING_PREVIEW === "1",
+      );
   function professional(id: string) {
     const found = professionals().find((p) => p.id === id);
     if (!found) throw new ApiError(404, "Professionnel introuvable.");
@@ -79,6 +88,29 @@ export function directoryRepository(db: Database, shared?: { db: Database; accou
       )
       .get(pro, day, time, ignore ?? "", ...owner);
   }
+  /** Premier jour réservable de chaque professionnel, d’après les rendez-vous enregistrés. */
+  function nextSlots(list: Professional[]) {
+    const taken = new Map<string, number>();
+    for (const row of store
+      .prepare(
+        `SELECT professional,date,time FROM ${table} WHERE status='confirmed' AND date>=? ${shared ? "AND id NOT LIKE 'demo-%'" : ""}`,
+      )
+      .all<{ professional: string; date: string; time: string }>(offsetDay(1)))
+      if (bookableTimes.includes(row.time)) {
+        const key = row.professional + " " + row.date;
+        taken.set(key, (taken.get(key) ?? 0) + 1);
+      }
+    const result: Record<string, string> = {};
+    for (const pro of list)
+      for (let days = 1; days <= 60; days++) {
+        const day = offsetDay(days);
+        if ((taken.get(pro.id + " " + day) ?? 0) < bookableTimes.length) {
+          result[pro.id] = day;
+          break;
+        }
+      }
+    return result;
+  }
   /** Créneau demandé, à valider dans la transaction qui l’enregistre. */
   function slot(pro: string, data: Input, ignore?: string) {
     const day = bookableDate(data.date),
@@ -96,8 +128,10 @@ export function directoryRepository(db: Database, shared?: { db: Database; accou
 
   return {
     all(): DirectoryData {
+      const list = professionals();
       return {
-        professionals: professionals(),
+        professionals: list,
+        nextSlots: nextSlots(list),
         favorites: db
           .prepare("SELECT professional FROM professional_favorites")
           .all<{ professional: string }>()
@@ -118,7 +152,10 @@ export function directoryRepository(db: Database, shared?: { db: Database; accou
     },
     favorite(id: string, value: unknown) {
       const pro = professional(id);
-      if (shared) db.prepare("INSERT INTO professionals(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data").run(id, JSON.stringify(pro));
+      if (shared)
+        db.prepare(
+          "INSERT INTO professionals(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+        ).run(id, JSON.stringify(pro));
       if (typeof value !== "boolean")
         throw new ApiError(400, "Statut de favori invalide.");
       db.prepare(
@@ -158,26 +195,29 @@ export function directoryRepository(db: Database, shared?: { db: Database; accou
         store,
         () => {
           const { day, time } = slot(pro.id, data);
-          store.prepare(
-            `INSERT INTO ${table}(${shared ? "account," : ""}id,professional,animal,animal_name,service,date,time,price,contact_name,email,note) VALUES (${shared ? "?," : ""}?,?,?,?,?,?,?,?,?,?,?)`,
-          ).run(
-            ...owner,
-            id,
-            pro.id,
-            pet.id,
-            pet.name,
-            serviceIndex,
-            day,
-            time,
-            service.price,
-            contactName,
-            email,
-            note,
-          );
+          store
+            .prepare(
+              `INSERT INTO ${table}(${shared ? "account," : ""}id,professional,animal,animal_name,service,date,time,price,contact_name,email,note) VALUES (${shared ? "?," : ""}?,?,?,?,?,?,?,?,?,?,?)`,
+            )
+            .run(
+              ...owner,
+              id,
+              pro.id,
+              pet.id,
+              pet.name,
+              serviceIndex,
+              day,
+              time,
+              service.price,
+              contactName,
+              email,
+              note,
+            );
         },
         "BEGIN IMMEDIATE",
       );
       const created = booking(id);
+      bookingNotice(created, "confirmed");
       bookingMail(created, "confirmed");
       return created;
     },
@@ -189,26 +229,63 @@ export function directoryRepository(db: Database, shared?: { db: Database; accou
         store,
         () => {
           if (data.status === "cancelled")
-            store.prepare(
-              `UPDATE ${table} SET status='cancelled',cancelled_at=? WHERE id=?${shared ? " AND account=?" : ""}`,
-            ).run(new Date().toISOString(), id, ...owner);
+            store
+              .prepare(
+                `UPDATE ${table} SET status='cancelled',cancelled_at=? WHERE id=?${shared ? " AND account=?" : ""}`,
+              )
+              .run(new Date().toISOString(), id, ...owner);
           else {
             const { day, time } = slot(current.professional, data, id);
-            store.prepare(`UPDATE ${table} SET date=?,time=? WHERE id=?${shared ? " AND account=?" : ""}`).run(
-              day,
-              time,
-              id,
-              ...owner,
-            );
+            store
+              .prepare(
+                `UPDATE ${table} SET date=?,time=? WHERE id=?${shared ? " AND account=?" : ""}`,
+              )
+              .run(day, time, id, ...owner);
           }
         },
         "BEGIN IMMEDIATE",
       );
       const updated = booking(id);
+      bookingNotice(
+        updated,
+        data.status === "cancelled" ? "cancelled" : "moved",
+      );
       bookingMail(updated, data.status === "cancelled" ? "cancelled" : "moved");
       return updated;
     },
   };
+  /** Notification dans l’espace, si « Rendez-vous et réservations » est activé dans le profil. */
+  function bookingNotice(
+    b: Booking,
+    kind: "confirmed" | "moved" | "cancelled",
+  ) {
+    try {
+      if (!profileRepository(db).get().notifications.reservations) return;
+      const pro = professional(b.professional);
+      const when = new Date(`${b.date}T${b.time}`).toLocaleDateString("fr-FR", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      });
+      db.prepare(
+        "INSERT INTO notifications(id,category,title,text,href,action,created_at,read) VALUES (?,'reservations',?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET title=excluded.title,text=excluded.text,created_at=excluded.created_at,read=0",
+      ).run(
+        `booking-${b.id}`,
+        kind === "confirmed"
+          ? `Rendez-vous confirmé · ${pro.name}`
+          : kind === "moved"
+            ? `Rendez-vous déplacé · ${pro.name}`
+            : `Rendez-vous annulé · ${pro.name}`,
+        `${pro.services[b.service]?.name ?? "Rendez-vous"} pour ${b.animalName}, ${when} à ${b.time}.`,
+        "#reservations",
+        "Voir mes réservations",
+        new Date().toISOString(),
+      );
+    } catch (error) {
+      // La réservation est enregistrée : une notification manquée ne doit pas la faire échouer.
+      console.error("Notification de réservation impossible :", error);
+    }
+  }
   /** Confirmation, déplacement ou annulation, envoyés à l’adresse donnée à la réservation. */
   function bookingMail(b: Booking, kind: "confirmed" | "moved" | "cancelled") {
     const pro = professional(b.professional),

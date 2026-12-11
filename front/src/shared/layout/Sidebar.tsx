@@ -2,7 +2,8 @@ import { usePublicAvailability } from "../publicAvailability.ts";
 import { useText } from "../i18n/HomeLocale.tsx";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { Profile } from "../../../../shared/account.ts";
+import type { AuthUser, Profile } from "../../../../shared/account.ts";
+import { isPaid, useFreeOnly } from "../../pages/offers/visibility.ts";
 import Icon from "../ui/Icon.tsx";
 import LanguageMenu from "../ui/LanguageMenu.tsx";
 import { useHomeText } from "../i18n/HomeLocale.tsx";
@@ -13,9 +14,11 @@ const navigation = [
   ["annuaire", "medical", "Professionnels"],
   ["rappels", "reminder", "Rappels"],
   ["animaux", "paw", "Mes animaux"],
+  ["rencontres", "heart", "Rencontres"],
   ["documents", "file", "Documents"],
   ["partage", "share", "Partage"],
   ["communautes", "people", "Communautés"],
+  ["abonnement", "card", "Mon abonnement"],
 ];
 export const SIDEBAR_ID = "main-sidebar";
 
@@ -31,7 +34,10 @@ export default function Sidebar({
   open = false,
   onClose,
   children,
+  user,
 }: {
+  /** Compte connecté : son offre décide de l’affichage de Rencontres. */
+  user?: AuthUser;
   page: string;
   profile: Profile;
   onLogout: () => Promise<void>;
@@ -63,7 +69,7 @@ export default function Sidebar({
       if (e.key === "Tab") {
         const items = Array.from(
           panel.current?.querySelectorAll<HTMLElement>(
-            'a[href],button:not(:disabled),[tabindex="0"]',
+            'a[href],button:not(:disabled),input:not(:disabled),[tabindex="0"]',
           ) || [],
         ).filter((el) => el.getClientRects().length);
         const first = items[0],
@@ -111,7 +117,12 @@ export default function Sidebar({
         }}
       >
         {children ?? (
-          <SidebarContent page={page} profile={profile} onLogout={onLogout} />
+          <SidebarContent
+            user={user}
+            page={page}
+            profile={profile}
+            onLogout={onLogout}
+          />
         )}
       </aside>
     </>
@@ -119,15 +130,19 @@ export default function Sidebar({
 }
 
 function SidebarContent({
+  user,
   page,
   profile,
   onLogout,
 }: {
+  user?: AuthUser;
   page: string;
   profile: Profile;
   onLogout: () => Promise<void>;
 }) {
   const tr = useText();
+  const [freeOnly] = useFreeOnly(user);
+  const locked = !!user && !isPaid(user);
   return (
     <>
       <a
@@ -143,20 +158,28 @@ function SidebarContent({
         />
       </a>
       <nav className="side-nav" aria-label={tr("Navigation principale")}>
-        {navigation.map(([id, icon, label]) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            aria-current={
-              page === id || (id === "annuaire" && page === "reservations")
-                ? "page"
-                : undefined
-            }
-          >
-            <Icon name={icon} />
-            {tr(label)}
-          </a>
-        ))}
+        {navigation
+          .filter(([id]) => !freeOnly || id !== "rencontres")
+          .map(([id, icon, label]) => (
+            <a
+              key={id}
+              className={
+                id === "rencontres" && locked ? "premium-nav" : undefined
+              }
+              href={`#${id}`}
+              aria-current={
+                page === id || (id === "annuaire" && page === "reservations")
+                  ? "page"
+                  : undefined
+              }
+            >
+              <Icon name={icon} />
+              {tr(label)}
+              {id === "rencontres" && locked && (
+                <span className="premium-nav-badge">Anivaya+</span>
+              )}
+            </a>
+          ))}
       </nav>
       <div className="side-bottom">
         <AccountMenu profile={profile} onLogout={onLogout} />

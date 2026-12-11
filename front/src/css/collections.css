@@ -168,7 +168,7 @@
   }
 }
 /* Les listes principales utilisent toute la largeur, avec des filtres alignés sur PC. */
-@media (min-width: 1024px) {
+@media (min-width: 1025px) {
   .workspace.documents-mode .app-content {
     max-width: none;
     width: 100%;

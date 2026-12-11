@@ -44,6 +44,8 @@ export function translateMessage(
 const personalPages = new Set([
   "espace",
   "animaux",
+  "rencontres",
+  "abonnement",
   "documents",
   "rappels",
   "profil",

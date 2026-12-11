@@ -96,8 +96,8 @@ export default function PublicFooter() {
                   </li>
                 )}
                 {(emailFormsAvailable || isAdmin) && (<li>
-                  <a href="mailto:contact@anivaya.fr">
-                    {t("contact@anivaya.fr")}
+                  <a href="mailto:contact@anivaya.com">
+                    {t("contact@anivaya.com")}
                   </a>
                 </li>)}
               </ul>

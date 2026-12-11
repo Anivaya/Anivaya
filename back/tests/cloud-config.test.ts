@@ -76,15 +76,16 @@ test('trusted proxy IP requires the shared secret', () => {
 });
 
 test('Resend sends through HTTPS and reports provider failure without a local fallback', async t => {
-  const saved={MAIL_PROVIDER:process.env.MAIL_PROVIDER,RESEND_API_KEY:process.env.RESEND_API_KEY};
+  const saved={MAIL_PROVIDER:process.env.MAIL_PROVIDER,RESEND_API_KEY:process.env.RESEND_API_KEY,MAIL_FROM:process.env.MAIL_FROM};
   process.env.MAIL_PROVIDER='resend';process.env.RESEND_API_KEY='fixture-key';
+  process.env.MAIL_FROM='Anivaya <sender@anivaya.test>';
   let calls=0;
   t.mock.method(globalThis,'fetch',async (url:string,init:RequestInit)=>{
     calls++;assert.equal(url,'https://api.resend.com/emails');
     const headers=init.headers as Record<string,string>;
     assert.equal(headers.Authorization,'Bearer fixture-key'); assert.equal(headers['Idempotency-Key'],'reminder/test');
     assert.deepEqual(JSON.parse(init.body as string).to,['person@example.net']);
-    return new Response(calls===1?'{}':'{"error":"quota"}',{status:calls===1?200:429});
+    return new Response(calls===1?'{"id":"fixture-id"}':'{"error":"unauthorized"}',{status:calls===1?200:403});
   });
   try {
     const mail={to:'person@example.net',subject:'Test',text:'Test',idempotencyKey:'reminder/test'};

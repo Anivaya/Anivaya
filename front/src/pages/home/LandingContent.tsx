@@ -8,6 +8,13 @@ import { AccountMenu } from "../../shared/layout/Sidebar.tsx";
 import PublicFooter from "../../shared/layout/PublicFooter.tsx";
 import LandingForm from "./LandingForm.tsx";
 import LegalPages from "./LegalContent.tsx";
+import MeetingHome from "../meetings/MeetingHome.tsx";
+import Offers from "../offers/Offers.tsx";
+import {
+  FreeOnlyToggle,
+  PremiumFeature,
+} from "../offers/FeatureVisibility.tsx";
+import { useFreeOnly } from "../offers/visibility.ts";
 /** Contenu de présentation fidèle à la maquette ; les formulaires utilisent l’API. */
 export default memo(function LandingContent({
   user,
@@ -16,8 +23,10 @@ export default memo(function LandingContent({
   user?: AuthUser | null;
   onLogout: () => Promise<void>;
 }) {
-  const { legal, emailFormsAvailable, aiImportAvailable, contactHref } = usePublicAvailability();
+  const { legal, emailFormsAvailable, aiImportAvailable, contactHref } =
+    usePublicAvailability();
   const t = useHomeText();
+  const [freeOnly] = useFreeOnly(user);
   return (
     <>
       <svg
@@ -351,9 +360,11 @@ export default memo(function LandingContent({
                   )}
                 </p>
                 <div className="btn-row">
-                  {emailFormsAvailable && (<a className="btn btn--primary" href="#accueil/inscription">
-                    {t("Rejoindre la liste d'attente")}
-                  </a>)}
+                  {emailFormsAvailable && (
+                    <a className="btn btn--primary" href="#accueil/inscription">
+                      {t("Rejoindre la liste d'attente")}
+                    </a>
+                  )}
                   <a className="btn btn--ghost" href="#accueil/comment">
                     {t("Voir comment ça marche")}
                   </a>
@@ -466,6 +477,8 @@ export default memo(function LandingContent({
             </div>
           </section>
 
+          {!freeOnly && <MeetingHome connected={!!user} />}
+
           <section
             className="section section--mist constat"
             aria-labelledby="constat-title"
@@ -545,7 +558,30 @@ export default memo(function LandingContent({
                   )}
                 </p>
               </div>
+              <FreeOnlyToggle user={user} />
               <ul className="features">
+                <PremiumFeature
+                  user={user}
+                  title="Rencontres pour animaux"
+                  href="rencontres"
+                >
+                  <span className="feature__icon">
+                    <Icon name="heart" />
+                  </span>
+                  <div>
+                    <h3>
+                      {t("Rencontres pour animaux")}{" "}
+                      <span className="plan-tag">
+                        {t("Anivaya+ · Famille")}
+                      </span>
+                    </h3>
+                    <p>
+                      {t(
+                        "Découvrez les profils, gardez vos coups de cœur et discutez entre propriétaires autour d’un projet de saillie. Exclusivement avec une offre payante.",
+                      )}
+                    </p>
+                  </div>
+                </PremiumFeature>
                 <li className="feature">
                   <span className="feature__icon">
                     <svg className="ic" aria-hidden="true">
@@ -556,7 +592,9 @@ export default memo(function LandingContent({
                     <h3>{t("Carnet de santé numérique")}</h3>
                     <p>
                       {t(
-                        aiImportAvailable ? "Photographiez le carnet papier : les dates de vaccins et de soins vous sont proposées, vous les vérifiez avant tout enregistrement." : "Retrouvez les vaccins, les soins et les documents de votre animal dans son carnet.",
+                        aiImportAvailable
+                          ? "Photographiez le carnet papier : les dates de vaccins et de soins vous sont proposées, vous les vérifiez avant tout enregistrement."
+                          : "Retrouvez les vaccins, les soins et les documents de votre animal dans son carnet.",
                       )}
                     </p>
                   </div>
@@ -621,7 +659,11 @@ export default memo(function LandingContent({
                     </p>
                   </div>
                 </li>
-                <li className="feature">
+                <PremiumFeature
+                  user={user}
+                  title="Fiche de garde"
+                  href="animaux"
+                >
                   <span className="feature__icon">
                     <svg className="ic" aria-hidden="true">
                       <use href="#i-clipboard-list" />
@@ -638,8 +680,13 @@ export default memo(function LandingContent({
                       )}
                     </p>
                   </div>
-                </li>
-                <li className="feature">
+                </PremiumFeature>
+                <PremiumFeature
+                  user={user}
+                  title="Pass Famille"
+                  href="partage"
+                  family
+                >
                   <span className="feature__icon">
                     <svg className="ic" aria-hidden="true">
                       <use href="#i-users" />
@@ -656,8 +703,12 @@ export default memo(function LandingContent({
                       )}
                     </p>
                   </div>
-                </li>
-                <li className="feature">
+                </PremiumFeature>
+                <PremiumFeature
+                  user={user}
+                  title="Budget et souvenirs"
+                  href="documents"
+                >
                   <span className="feature__icon">
                     <svg className="ic" aria-hidden="true">
                       <use href="#i-wallet" />
@@ -674,7 +725,7 @@ export default memo(function LandingContent({
                       )}
                     </p>
                   </div>
-                </li>
+                </PremiumFeature>
               </ul>
             </div>
           </section>
@@ -702,10 +753,18 @@ export default memo(function LandingContent({
                   </li>
                   <li>
                     <div>
-                      <h3>{t(aiImportAvailable ? "Photographiez son carnet" : "Complétez son carnet")}</h3>
+                      <h3>
+                        {t(
+                          aiImportAvailable
+                            ? "Photographiez son carnet"
+                            : "Complétez son carnet",
+                        )}
+                      </h3>
                       <p>
                         {t(
-                          aiImportAvailable ? "Anivaya repère les dates de vaccins et de rappels. Rien n'est enregistré tant que vous ne l'avez pas confirmé." : "Ajoutez ses vaccins, ses documents et les dates à retenir.",
+                          aiImportAvailable
+                            ? "Anivaya repère les dates de vaccins et de rappels. Rien n'est enregistré tant que vous ne l'avez pas confirmé."
+                            : "Ajoutez ses vaccins, ses documents et les dates à retenir.",
                         )}
                       </p>
                     </div>
@@ -723,66 +782,74 @@ export default memo(function LandingContent({
                 </ol>
               </div>
 
-              {aiImportAvailable ? (<div
-                className="carnet-demo"
-                role="img"
-                aria-label={t(
-                  "Exemple : une page de carnet de vaccination photographiée, dont la date de rappel est repérée puis proposée à la confirmation du propriétaire.",
-                )}
-              >
-                <div className="carnet" aria-hidden="true">
-                  <p className="carnet__title">
-                    {t("Vaccinations ")}
-                    <small>{t("Carnet de santé")}</small>
-                  </p>
-                  <div className="carnet__row">
-                    <span className="vignette">
-                      <span>{t("LOT A4K21")}</span>
-                      <i></i>
-                      <span>{t("EXP 09/27")}</span>
-                    </span>
-                    <span className="hand">{t("Fait le 14/03/26")}</span>
-                  </div>
-                  <div className="carnet__row">
-                    <span className="vignette">
-                      <span>{t("LOT C7P02")}</span>
-                      <i></i>
-                      <span>{t("EXP 11/27")}</span>
-                    </span>
-                    <span>
-                      <span className="hand hand--ai">
-                        {t("Rappel le 14/03/27")}
+              {aiImportAvailable ? (
+                <div
+                  className="carnet-demo"
+                  role="img"
+                  aria-label={t(
+                    "Exemple : une page de carnet de vaccination photographiée, dont la date de rappel est repérée puis proposée à la confirmation du propriétaire.",
+                  )}
+                >
+                  <div className="carnet" aria-hidden="true">
+                    <p className="carnet__title">
+                      {t("Vaccinations ")}
+                      <small>{t("Carnet de santé")}</small>
+                    </p>
+                    <div className="carnet__row">
+                      <span className="vignette">
+                        <span>{t("LOT A4K21")}</span>
+                        <i></i>
+                        <span>{t("EXP 09/27")}</span>
                       </span>
+                      <span className="hand">{t("Fait le 14/03/26")}</span>
+                    </div>
+                    <div className="carnet__row">
+                      <span className="vignette">
+                        <span>{t("LOT C7P02")}</span>
+                        <i></i>
+                        <span>{t("EXP 11/27")}</span>
+                      </span>
+                      <span>
+                        <span className="hand hand--ai">
+                          {t("Rappel le 14/03/27")}
+                        </span>
+                      </span>
+                    </div>
+                    <div className="carnet__row">
+                      <span></span>
+                      <span className="hand" style={{ opacity: ".55" }}>
+                        &nbsp;
+                      </span>
+                    </div>
+                    <span className="stamp">
+                      {t("Cabinet")}
+                      <br />
+                      {t("vétérinaire")}
+                      <br />
+                      {t("du centre")}
                     </span>
                   </div>
-                  <div className="carnet__row">
-                    <span></span>
-                    <span className="hand" style={{ opacity: ".55" }}>
-                      &nbsp;
-                    </span>
+                  <div className="reading reading--real">
+                    <img
+                      src="/images/home/import-carnet.jpg"
+                      alt={t(
+                        "Import d’un document dans Anivaya : choix du fichier, association à un animal et analyse",
+                      )}
+                      width="382"
+                      height="814"
+                    />
                   </div>
-                  <span className="stamp">
-                    {t("Cabinet")}
-                    <br />
-                    {t("vétérinaire")}
-                    <br />
-                    {t("du centre")}
-                  </span>
                 </div>
-                <div className="reading reading--real">
-                  <img
-                    src="/images/home/import-carnet.jpg"
-                    alt={t(
-                      "Import d’un document dans Anivaya : choix du fichier, association à un animal et analyse",
-                    )}
-                    width="382"
-                    height="814"
-                  />
-                </div>
-              </div>) : (
+              ) : (
                 <div className="phone phone--real">
                   <div className="phone__screen">
-                    <img className="app-capture" src="/images/home/carnet-milo.jpg" alt={t("Carnet de santé numérique")} width="390" height="844" />
+                    <img
+                      className="app-capture"
+                      src="/images/home/carnet-milo.jpg"
+                      alt={t("Carnet de santé numérique")}
+                      width="390"
+                      height="844"
+                    />
                   </div>
                 </div>
               )}
@@ -977,19 +1044,20 @@ export default memo(function LandingContent({
                   </ul>
                 </div>
               </div>
-              {aiImportAvailable && (<p className="care__ai">
-                <svg className="ic" aria-hidden="true">
-                  <use href="#i-scan-text" />
-                </svg>
-                <span>
-                  {t(
-                    "Quand une intelligence artificielle vous aide, par exemple pour lire votre carnet, l'application l'indique clairement et vous demande toujours de confirmer.",
-                  )}
-                </span>
-              </p>)}
+              {aiImportAvailable && (
+                <p className="care__ai">
+                  <svg className="ic" aria-hidden="true">
+                    <use href="#i-scan-text" />
+                  </svg>
+                  <span>
+                    {t(
+                      "Quand une intelligence artificielle vous aide, par exemple pour lire votre carnet, l'application l'indique clairement et vous demande toujours de confirmer.",
+                    )}
+                  </span>
+                </p>
+              )}
             </div>
           </section>
-
 
           <section
             className="section section--mist"
@@ -1001,159 +1069,13 @@ export default memo(function LandingContent({
                 <h2 id="pricing-title">{t("Gratuit pour commencer.")}</h2>
                 <p className="head__lead">
                   {t(
-                    "L'essentiel reste gratuit. Les offres payantes ajoutent le partage à plusieurs, la fiche de garde et les documents illimités.",
+                    "L'essentiel reste gratuit. Les offres payantes ajoutent Rencontres, le partage à plusieurs, la fiche de garde et les documents illimités.",
                   )}
                 </p>
               </div>
-              <div className="plans">
-                <article className="plan">
-                  <h3 className="plan__name">{t("Gratuit")}</h3>
-                  <p className="plan__for">{t("Pour bien démarrer")}</p>
-                  <p className="plan__price">
-                    <strong>{t("0 €")}</strong>
-                  </p>
-                  <p className="plan__alt">{t("Sans carte bancaire")}</p>
-                  <ul className="ticks">
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Deux animaux")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Carnet numérique et rappels essentiels")}</span>
-                    </li>
-                    {aiImportAvailable && (<li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Cinq lectures de carnet par mois")}</span>
-                    </li>)}
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Fiche urgence avec QR")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Annuaire de proximité")}</span>
-                    </li>
-                  </ul>
-                  {emailFormsAvailable && (<a
-                    className="btn btn--ghost btn--block"
-                    href="#accueil/inscription"
-                    data-plan="gratuit"
-                  >
-                    {t("Rejoindre la liste d'attente")}
-                  </a>)}
-                </article>
-                <article className="plan plan--featured">
-                  <h3 className="plan__name">{t("Anivaya+")}</h3>
-                  <p className="plan__for">{t("Pour tout suivre")}</p>
-                  <p className="plan__price">
-                    <strong>{t("5,99 €")}</strong>
-                    <span>{t("par mois")}</span>
-                  </p>
-                  <p className="plan__alt">
-                    {t("ou 54 € par an, soit 4,50 € par mois")}
-                  </p>
-                  <ul className="ticks">
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Animaux et documents illimités")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Fiche de garde partageable")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Rappels avancés")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Budget animal et exports")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Souvenirs et grandes étapes")}</span>
-                    </li>
-                  </ul>
-                  {emailFormsAvailable && (<a
-                    className="btn btn--primary btn--block"
-                    href="#accueil/inscription"
-                    data-plan="plus"
-                  >
-                    {t("Rejoindre la liste d'attente")}
-                  </a>)}
-                </article>
-                <article className="plan">
-                  <h3 className="plan__name">{t("Famille")}</h3>
-                  <p className="plan__for">
-                    {t("Pour s'organiser à plusieurs")}
-                  </p>
-                  <p className="plan__price">
-                    <strong>{t("9,99 €")}</strong>
-                    <span>{t("par mois")}</span>
-                  </p>
-                  <p className="plan__alt">
-                    {t("ou 89 € par an, soit 7,42 € par mois")}
-                  </p>
-                  <ul className="ticks">
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Tout Anivaya+")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Jusqu'à cinq membres")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Tâches réparties et planning partagé")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Partages temporaires à des proches")}</span>
-                    </li>
-                  </ul>
-                  {emailFormsAvailable && (<a
-                    className="btn btn--ghost btn--block"
-                    href="#accueil/inscription"
-                    data-plan="famille"
-                  >
-                    {t("Rejoindre la liste d'attente")}
-                  </a>)}
-                </article>
-              </div>
+              <Offers user={user} publicView />
               <p className="note" style={{ marginTop: "1.5rem" }}>
-                {t(
-                  "Prix TTC indicatifs.",
-                )}
+                {t("Prix TTC indicatifs.")}
               </p>
             </div>
           </section>
@@ -1246,8 +1168,8 @@ export default memo(function LandingContent({
                 <h2 id="faq-title">{t("Vos questions.")}</h2>
                 <p>
                   {t("Une autre question ? Écrivez-nous à")}{" "}
-                  <a href="mailto:contact@anivaya.fr">
-                    {t("contact@anivaya.fr")}
+                  <a href="mailto:contact@anivaya.com">
+                    {t("contact@anivaya.com")}
                   </a>
                   {t(".")}
                 </p>
@@ -1268,21 +1190,23 @@ export default memo(function LandingContent({
                     </p>
                   </div>
                 </details>
-                {aiImportAvailable && (<details>
-                  <summary>
-                    {t("Comment fonctionne la lecture du carnet ?")}
-                    <svg className="ic" aria-hidden="true">
-                      <use href="#i-chevron-down" />
-                    </svg>
-                  </summary>
-                  <div>
-                    <p>
-                      {t(
-                        "Vous photographiez une page du carnet. Un système d'intelligence artificielle repère les dates et les noms des vaccins, puis vous les propose. Rien n'est enregistré tant que vous ne l'avez pas vérifié et confirmé. L'application indique toujours quand une IA intervient.",
-                      )}
-                    </p>
-                  </div>
-                </details>)}
+                {aiImportAvailable && (
+                  <details>
+                    <summary>
+                      {t("Comment fonctionne la lecture du carnet ?")}
+                      <svg className="ic" aria-hidden="true">
+                        <use href="#i-chevron-down" />
+                      </svg>
+                    </summary>
+                    <div>
+                      <p>
+                        {t(
+                          "Vous photographiez une page du carnet. Un système d'intelligence artificielle repère les dates et les noms des vaccins, puis vous les propose. Rien n'est enregistré tant que vous ne l'avez pas vérifié et confirmé. L'application indique toujours quand une IA intervient.",
+                        )}
+                      </p>
+                    </div>
+                  </details>
+                )}
                 <details>
                   <summary>
                     {t("Où sont stockées mes données ?")}
@@ -1358,59 +1282,61 @@ export default memo(function LandingContent({
             </div>
           </section>
 
-          {emailFormsAvailable && (<section
-            className="section"
-            id="inscription"
-            aria-labelledby="join-title"
-          >
-            <div className="wrap">
-              <div className="join">
-                <div className="join__intro">
-                  <h2 id="join-title">
-                    {t("Soyez parmi les premiers foyers.")}
-                  </h2>
-                  <p>
-                    {t(
-                      "Inscrivez-vous à la liste d'attente. Votre code postal nous aide à choisir les zones pilotes.",
-                    )}
-                  </p>
-                  <ul className="ticks">
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>
-                        {t(
-                          "Un accès prioritaire à la bêta si votre ville en fait partie",
-                        )}
-                      </span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>
-                        {t(
-                          "Votre avis sur les fonctions et les prix avant le lancement",
-                        )}
-                      </span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>
-                        {t("Aucune publicité, désinscription en un clic")}
-                      </span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="join__form">
-                  <LandingForm kind="liste-attente" />
+          {emailFormsAvailable && (
+            <section
+              className="section"
+              id="inscription"
+              aria-labelledby="join-title"
+            >
+              <div className="wrap">
+                <div className="join">
+                  <div className="join__intro">
+                    <h2 id="join-title">
+                      {t("Soyez parmi les premiers foyers.")}
+                    </h2>
+                    <p>
+                      {t(
+                        "Inscrivez-vous à la liste d'attente. Votre code postal nous aide à choisir les zones pilotes.",
+                      )}
+                    </p>
+                    <ul className="ticks">
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t(
+                            "Un accès prioritaire à la bêta si votre ville en fait partie",
+                          )}
+                        </span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t(
+                            "Votre avis sur les fonctions et les prix avant le lancement",
+                          )}
+                        </span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t("Aucune publicité, désinscription en un clic")}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="join__form">
+                    <LandingForm kind="liste-attente" />
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>)}
+            </section>
+          )}
         </div>
 
         <div
@@ -1435,12 +1361,14 @@ export default memo(function LandingContent({
                   <li>{t("Pensions")}</li>
                 </ul>
                 <div className="btn-row">
-                  {emailFormsAvailable && (<a
-                    className="btn btn--primary"
-                    href="#accueil/pro-inscription"
-                  >
-                    {t("Inscrire mon activité")}
-                  </a>)}
+                  {emailFormsAvailable && (
+                    <a
+                      className="btn btn--primary"
+                      href="#accueil/pro-inscription"
+                    >
+                      {t("Inscrire mon activité")}
+                    </a>
+                  )}
                   <a className="btn btn--ghost" href="#accueil/pro-tarifs">
                     {t("Voir les offres")}
                   </a>
@@ -1694,12 +1622,14 @@ export default memo(function LandingContent({
                       <span>{t("Coordonnées et services affichés")}</span>
                     </li>
                   </ul>
-                  {emailFormsAvailable && (<a
-                    className="btn btn--ghost btn--block"
-                    href="#accueil/pro-inscription"
-                  >
-                    {t("Inscrire mon activité")}
-                  </a>)}
+                  {emailFormsAvailable && (
+                    <a
+                      className="btn btn--ghost btn--block"
+                      href="#accueil/pro-inscription"
+                    >
+                      {t("Inscrire mon activité")}
+                    </a>
+                  )}
                 </article>
                 <article className="plan plan--featured">
                   <h3 className="plan__name">{t("Pro Starter")}</h3>
@@ -1737,12 +1667,14 @@ export default memo(function LandingContent({
                       <span>{t("Encaissements sécurisés")}</span>
                     </li>
                   </ul>
-                  {emailFormsAvailable && (<a
-                    className="btn btn--primary btn--block"
-                    href="#accueil/pro-inscription"
-                  >
-                    {t("Inscrire mon activité")}
-                  </a>)}
+                  {emailFormsAvailable && (
+                    <a
+                      className="btn btn--primary btn--block"
+                      href="#accueil/pro-inscription"
+                    >
+                      {t("Inscrire mon activité")}
+                    </a>
+                  )}
                 </article>
                 <article className="plan">
                   <h3 className="plan__name">{t("Pro")}</h3>
@@ -1786,12 +1718,14 @@ export default memo(function LandingContent({
                       <span>{t("Comptes collaborateurs")}</span>
                     </li>
                   </ul>
-                  {emailFormsAvailable && (<a
-                    className="btn btn--ghost btn--block"
-                    href="#accueil/pro-inscription"
-                  >
-                    {t("Inscrire mon activité")}
-                  </a>)}
+                  {emailFormsAvailable && (
+                    <a
+                      className="btn btn--ghost btn--block"
+                      href="#accueil/pro-inscription"
+                    >
+                      {t("Inscrire mon activité")}
+                    </a>
+                  )}
                 </article>
               </div>
               <p className="note" style={{ marginTop: "1.5rem" }}>
@@ -1802,53 +1736,55 @@ export default memo(function LandingContent({
             </div>
           </section>
 
-          {emailFormsAvailable && (<section
-            className="section"
-            id="pro-inscription"
-            aria-labelledby="pro-join-title"
-          >
-            <div className="wrap">
-              <div className="join">
-                <div className="join__intro join__intro--blue">
-                  <h2 id="pro-join-title">
-                    {t("Rejoignez les premiers professionnels.")}
-                  </h2>
-                  <p>
-                    {t(
-                      "Nous ouvrons d'abord deux zones pilotes. Inscrivez votre activité pour être contacté avant l'ouverture.",
-                    )}
-                  </p>
-                  <ul className="ticks">
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Fiche créée avec vous, gratuitement")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>
-                        {t("Vérification accompagnée de vos documents")}
-                      </span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>
-                        {t("Visibilité dès les premiers foyers inscrits")}
-                      </span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="join__form">
-                  <LandingForm kind="pro" />
+          {emailFormsAvailable && (
+            <section
+              className="section"
+              id="pro-inscription"
+              aria-labelledby="pro-join-title"
+            >
+              <div className="wrap">
+                <div className="join">
+                  <div className="join__intro join__intro--blue">
+                    <h2 id="pro-join-title">
+                      {t("Rejoignez les premiers professionnels.")}
+                    </h2>
+                    <p>
+                      {t(
+                        "Nous ouvrons d'abord deux zones pilotes. Inscrivez votre activité pour être contacté avant l'ouverture.",
+                      )}
+                    </p>
+                    <ul className="ticks">
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>{t("Fiche créée avec vous, gratuitement")}</span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t("Vérification accompagnée de vos documents")}
+                        </span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t("Visibilité dès les premiers foyers inscrits")}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="join__form">
+                    <LandingForm kind="pro" />
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>)}
+            </section>
+          )}
         </div>
 
         <div
@@ -1869,12 +1805,14 @@ export default memo(function LandingContent({
                   )}
                 </p>
                 <div className="btn-row">
-                  {emailFormsAvailable && (<a
-                    className="btn btn--primary"
-                    href="#accueil/clinique-inscription"
-                  >
-                    {t("Devenir clinique pilote")}
-                  </a>)}
+                  {emailFormsAvailable && (
+                    <a
+                      className="btn btn--primary"
+                      href="#accueil/clinique-inscription"
+                    >
+                      {t("Devenir clinique pilote")}
+                    </a>
+                  )}
                   <a
                     className="btn btn--ghost"
                     href="#accueil/clinique-independance"
@@ -2080,51 +2018,53 @@ export default memo(function LandingContent({
             </div>
           </section>
 
-          {emailFormsAvailable && (<section
-            className="section"
-            id="clinique-inscription"
-            aria-labelledby="clinic-join-title"
-          >
-            <div className="wrap">
-              <div className="join">
-                <div className="join__intro">
-                  <h2 id="clinic-join-title">
-                    {t("Rejoignez les cliniques pilotes.")}
-                  </h2>
-                  <p>
-                    {t(
-                      "Nous recherchons des cliniques dans nos deux zones pilotes pour la bêta du début 2027.",
-                    )}
-                  </p>
-                  <ul className="ticks">
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Présentoirs QR et livrets fournis")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Convention écrite et sans engagement")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>
-                        {t("Votre avis sur les fonctions avant l'ouverture")}
-                      </span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="join__form">
-                  <LandingForm kind="clinique" />
+          {emailFormsAvailable && (
+            <section
+              className="section"
+              id="clinique-inscription"
+              aria-labelledby="clinic-join-title"
+            >
+              <div className="wrap">
+                <div className="join">
+                  <div className="join__intro">
+                    <h2 id="clinic-join-title">
+                      {t("Rejoignez les cliniques pilotes.")}
+                    </h2>
+                    <p>
+                      {t(
+                        "Nous recherchons des cliniques dans nos deux zones pilotes pour la bêta du début 2027.",
+                      )}
+                    </p>
+                    <ul className="ticks">
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>{t("Présentoirs QR et livrets fournis")}</span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>{t("Convention écrite et sans engagement")}</span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t("Votre avis sur les fonctions avant l'ouverture")}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="join__form">
+                    <LandingForm kind="clinique" />
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>)}
+            </section>
+          )}
         </div>
 
         <div
@@ -2147,12 +2087,14 @@ export default memo(function LandingContent({
                   )}
                 </p>
                 <div className="btn-row">
-                  {emailFormsAvailable && (<a
-                    className="btn btn--primary"
-                    href="#accueil/entreprise-contact"
-                  >
-                    {t("Parler à l'équipe")}
-                  </a>)}
+                  {emailFormsAvailable && (
+                    <a
+                      className="btn btn--primary"
+                      href="#accueil/entreprise-contact"
+                    >
+                      {t("Parler à l'équipe")}
+                    </a>
+                  )}
                   <a
                     className="btn btn--ghost"
                     href="#accueil/entreprise-offre"
@@ -2323,49 +2265,55 @@ export default memo(function LandingContent({
             </div>
           </section>
 
-          {emailFormsAvailable && (<section
-            className="section section--mist"
-            id="entreprise-contact"
-            aria-labelledby="biz-join-title"
-          >
-            <div className="wrap">
-              <div className="join">
-                <div className="join__intro join__intro--navy on-dark">
-                  <h2 id="biz-join-title">{t("Construisons votre offre.")}</h2>
-                  <p>
-                    {t(
-                      "Décrivez votre projet en quelques lignes. Nous revenons vers vous sous deux jours ouvrés.",
-                    )}
-                  </p>
-                  <ul className="ticks">
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Démonstration de l'espace co-marqué")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>{t("Proposition adaptée à votre population")}</span>
-                    </li>
-                    <li>
-                      <svg className="ic" aria-hidden="true">
-                        <use href="#i-check" />
-                      </svg>
-                      <span>
-                        {t("Pilote possible sur un périmètre restreint")}
-                      </span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="join__form">
-                  <LandingForm kind="entreprise" />
+          {emailFormsAvailable && (
+            <section
+              className="section section--mist"
+              id="entreprise-contact"
+              aria-labelledby="biz-join-title"
+            >
+              <div className="wrap">
+                <div className="join">
+                  <div className="join__intro join__intro--navy on-dark">
+                    <h2 id="biz-join-title">
+                      {t("Construisons votre offre.")}
+                    </h2>
+                    <p>
+                      {t(
+                        "Décrivez votre projet en quelques lignes. Nous revenons vers vous sous deux jours ouvrés.",
+                      )}
+                    </p>
+                    <ul className="ticks">
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>{t("Démonstration de l'espace co-marqué")}</span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t("Proposition adaptée à votre population")}
+                        </span>
+                      </li>
+                      <li>
+                        <svg className="ic" aria-hidden="true">
+                          <use href="#i-check" />
+                        </svg>
+                        <span>
+                          {t("Pilote possible sur un périmètre restreint")}
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="join__form">
+                    <LandingForm kind="entreprise" />
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>)}
+            </section>
+          )}
         </div>
 
         {legal && <LegalPages />}

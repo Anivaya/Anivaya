@@ -105,6 +105,8 @@ export interface AdminRecord {
   targetStatus?: string;
   choices?: string[];
   sanctionable?: boolean;
+  /** Signalement d’une annonce de rencontre : identifiant de l’annonce visée. */
+  listing?: string;
   /** Sanction appliquée au compte signalé lors de la décision. */
   accountAction?: string;
   /** Demandes d’assistance : membres à qui attribuer. */

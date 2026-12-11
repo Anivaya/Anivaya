@@ -17,6 +17,7 @@ import Modal from "../../shared/ui/Modal.tsx";
 import BookingDialog from "./BookingDialog.tsx";
 import ReportDialog from "./ReportDialog.tsx";
 import {
+  addDays,
   fullDate,
   matches,
   money,
@@ -89,12 +90,16 @@ export default function DirectoryPage({
     favoriteRequests.current.add(p.id);
     setPendingFavorites(new Set(favoriteRequests.current));
     const on = !data.favorites.includes(p.id);
-    const updateFavorite = (selected: boolean) => setData(current => current && ({
-      ...current,
-      favorites: selected
-        ? [...current.favorites.filter(id => id !== p.id), p.id]
-        : current.favorites.filter(id => id !== p.id),
-    }));
+    const updateFavorite = (selected: boolean) =>
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            favorites: selected
+              ? [...current.favorites.filter((id) => id !== p.id), p.id]
+              : current.favorites.filter((id) => id !== p.id),
+          },
+      );
     setError("");
     updateFavorite(on);
     setPulse({ id: p.id, on });
@@ -102,7 +107,7 @@ export default function DirectoryPage({
       await api.favorite(p.id, on);
     } catch (e) {
       updateFavorite(!on);
-      setPulse(current => current?.id === p.id ? null : current);
+      setPulse((current) => (current?.id === p.id ? null : current));
       setError(errorMessage(e));
     } finally {
       favoriteRequests.current.delete(p.id);
@@ -160,6 +165,16 @@ export default function DirectoryPage({
           ? (a.date + a.time).localeCompare(b.date + b.time)
           : (b.date + b.time).localeCompare(a.date + a.time),
       ) ?? [];
+  /** Disponibilité réelle : premier jour libre calculé par le serveur d’après les réservations. */
+  const availability = (id: string) => {
+    const next = data?.nextSlots?.[id];
+    if (!data?.nextSlots) return tr("Créneaux disponibles à partir de demain");
+    if (!next)
+      return tr("Aucun créneau disponible dans les 60 prochains jours");
+    return next === addDays(data.today, 1)
+      ? tr("Créneaux disponibles à partir de demain")
+      : tr("Prochain créneau disponible : {0}", [fullDate(next)]);
+  };
   return (
     <section className="directory-page">
       <div className="welcome">
@@ -311,7 +326,11 @@ export default function DirectoryPage({
                           : " bool-off"
                         : "")
                     }
-                    onAnimationEnd={() => setPulse(current => current?.id === p.id ? null : current)}
+                    onAnimationEnd={() =>
+                      setPulse((current) =>
+                        current?.id === p.id ? null : current,
+                      )
+                    }
                     aria-label={tr(
                       data.favorites.includes(p.id)
                         ? "Retirer des favoris : {0}"
@@ -342,9 +361,7 @@ export default function DirectoryPage({
                     ))}
                     <span className="tag">{tr(p.mode)}</span>
                   </div>
-                  <div className="availability">
-                    {tr("Créneaux disponibles à partir de demain")}
-                  </div>
+                  <div className="availability">{availability(p.id)}</div>
                   <div className="price-line">
                     <span>{tr("À partir de")}</span>
                     <strong>

@@ -1,6 +1,8 @@
 /** Sur ordinateur, seule la barre du défilement principal apparaît pendant le geste. */
 export function startResponsiveScrollbars() {
-  const hiddenScrollbars = window.matchMedia("(max-width: 1024px), (hover: none) and (pointer: coarse)");
+  const hiddenScrollbars = window.matchMedia(
+    "(max-width: 1024px), (hover: none) and (pointer: coarse)",
+  );
   const active = new Map<HTMLElement, number>();
   const className = "page-is-scrolling";
 
@@ -28,15 +30,24 @@ export function startResponsiveScrollbars() {
     window.clearTimeout(active.get(element));
     element.classList.add(className);
     // Repli pour les navigateurs sans scrollend ; renouvelé pendant l’inertie tactile.
-    active.set(element, window.setTimeout(() => hide(element), 900));
+    active.set(
+      element,
+      window.setTimeout(() => hide(element), 900),
+    );
   }
   function onScrollEnd(event: Event) {
     const element = pageScroller(event);
     if (element) hide(element);
   }
 
-  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-  document.addEventListener("scrollend", onScrollEnd, { capture: true, passive: true });
+  document.addEventListener("scroll", onScroll, {
+    capture: true,
+    passive: true,
+  });
+  document.addEventListener("scrollend", onScrollEnd, {
+    capture: true,
+    passive: true,
+  });
   window.addEventListener("hashchange", reset);
   window.addEventListener("resize", reset);
   hiddenScrollbars.addEventListener("change", reset);

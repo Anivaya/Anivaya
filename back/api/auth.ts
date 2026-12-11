@@ -13,6 +13,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Database, Input } from "../database/types.ts";
 import type { AuthUser } from "../../shared/account.ts";
+import type { Plan } from "../../shared/offers.ts";
 import { passwordProblem } from "../../shared/account.ts";
 import type { AdminRole } from "../../shared/admin.ts";
 import {
@@ -52,6 +53,9 @@ export const demoAccounts = [
   { id: "demo-2", name: "test2", email: "test2@gmail.com" },
   { id: "demo-3", name: "test3", email: "test3@gmail.com" },
   { id: "demo-admin", name: "admin", email: "admin@anivaya.fr" },
+  // Un foyer par offre : gratuit avec des données, puis Famille.
+  { id: "demo-free", name: "Julie Petit", email: "gratuit@anivaya.test" },
+  { id: "demo-family", name: "Thomas Bernard", email: "famille@anivaya.test" },
 ] as const;
 export const emptyAccounts = [
   { id: "empty-test", name: "Test vide", email: "test.vide@anivaya.test" },
@@ -146,6 +150,12 @@ export function authentication(
   /** Branchements de l’administration : alertes de sécurité et invitations acceptées. */
   const hooks: {
     security?: (kind: string, detail: string, account?: string) => void;
+    /** Offres : niveau du compte, vérification puis enregistrement à l’inscription. */
+    plan?: (account: string) => Plan;
+    checkSignup?: (data: Input) => Plan;
+    signup?: (account: string, email: string, plan: Plan, code: unknown) => void;
+    /** Un compte de démonstration retrouve son offre de départ à chaque connexion. */
+    demoLogin?: (account: Account) => void;
   } = {};
   const failures = new Map<string, { count: number; until: number }>();
   function failed(email: string, account: Account | undefined) {
@@ -323,6 +333,7 @@ export function authentication(
       id: account.id,
       ...(role ? { adminRole: role } : {}),
       demo: isDemo(account),
+      plan: hooks.plan?.(account.id) ?? "gratuit",
       profile: profileRepository(workspace(account)).get(),
     };
   }
@@ -387,7 +398,7 @@ export function authentication(
       account.id,
       now + RESET_MS,
     );
-    await sendMail({
+    const delivery = await sendMail({
       to: account.email,
       subject: "Réinitialiser votre mot de passe Anivaya",
       text: [
@@ -400,6 +411,9 @@ export function authentication(
         url: `${appUrl()}/#mot-de-passe/${token}${invitationToken ? `/invitation/${invitationToken}` : ""}`,
       },
     });
+    // Let the owner retry immediately after a provider failure without changing the
+    // generic public response, which must not disclose whether the account exists.
+    if (delivery === "failed") db.prepare("DELETE FROM password_resets WHERE token=?").run(digest(token));
   }
   function rate(req: IncomingMessage) {
     const key = clientAddress(req),
@@ -480,6 +494,7 @@ export function authentication(
         mfa.verify(account.id, data.mfaCode);
       }
       failures.delete(email);
+      if (isDemo(account)) hooks.demoLogin?.(account);
       session(req, res, account, data.remember === true);
       return user(account);
     },
@@ -560,6 +575,8 @@ export function authentication(
           "confirmPassword",
         );
       assertEmailAvailable(email);
+      // L’offre et le code promotionnel sont vérifiés avant toute création.
+      const plan = hooks.checkSignup?.({ ...data, email });
       const encoded = await hash(password),
         id = randomUUID(),
         account = { id, email, password: encoded, workspace: id };
@@ -576,6 +593,7 @@ export function authentication(
       db.prepare(
         "INSERT INTO accounts(id,email,password,workspace,created_at) VALUES (?,?,?,?,?)",
       ).run(id, email, encoded, id, new Date().toISOString());
+      if (plan) hooks.signup?.(id, email, plan, data.promoCode);
       session(req, res, account);
       return user(account);
     },
@@ -672,6 +690,11 @@ export function authentication(
         .prepare("SELECT * FROM accounts WHERE id=?")
         .get<Account>(person);
       if (!account) return;
+      // Un type désactivé dans « Préférences » n’est plus déposé dans l’espace.
+      const settings: Record<string, boolean | undefined> = profileRepository(
+        workspace(account),
+      ).get().notifications;
+      if (settings[category] === false) return;
       workspace(account)
         .prepare(
           "INSERT INTO notifications(id,category,title,text,href,action,created_at,read) VALUES (?,?,?,?,?,?,?,0) ON CONFLICT(id) DO UPDATE SET title=excluded.title,text=excluded.text,href=excluded.href,action=excluded.action,created_at=excluded.created_at,read=0",

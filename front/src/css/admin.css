@@ -1679,3 +1679,13 @@ button.admin-stat:active {
   color: var(--success, #2f7d4f);
   font-size: 13px;
 }
+
+/* Invite d’abandon : « Continuer la modification » reste un bouton neutre, pas rouge. */
+.admin-dialog .admin-discard .dialog-actions > button:first-child,
+.admin-dialog .admin-discard .dialog-actions > button:first-child:hover {
+  color: var(--blue);
+  border-color: var(--border);
+}
+.admin-dialog .admin-discard .dialog-actions > button:first-child:hover {
+  background: var(--pale);
+}

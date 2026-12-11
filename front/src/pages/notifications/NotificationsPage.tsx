@@ -76,7 +76,7 @@ export default function NotificationsPage({ data, actions }: PageProps) {
     <div className="profile-page">
       <div className="welcome">
         <div>
-          <h1>{tr("Vos notifications")}</h1>
+          <h1>{tr("Mes notifications")}</h1>
           <p>{tr("Les nouvelles de vos compagnons, au même endroit.")}</p>
         </div>
         {data.notifications.length > 0 && (

@@ -10,18 +10,37 @@ import PublicHeader from "../../shared/layout/PublicHeader.tsx";
 import Icon from "../../shared/ui/Icon.tsx";
 import { useText } from "../../shared/i18n/HomeLocale.tsx";
 import PasswordSuggestion from "./PasswordSuggestion.tsx";
+import type { Plan } from "../../../../shared/offers.ts";
+import { OfferFields } from "../offers/OfferFields.tsx";
 export default function AuthPage({
   register: requestedRegister,
   onAuthenticated,
   invitationToken,
+  meetingSearch,
 }: {
   register: boolean;
   onAuthenticated: (user: AuthUser) => void;
   invitationToken?: string;
+  /** Critères d’une recherche de rencontre à reprendre après la connexion. */
+  meetingSearch?: string;
 }) {
-  const { emailFormsAvailable } = usePublicAvailability();
+  const { emailFormsAvailable, checkout } = usePublicAvailability();
+  // Offre choisie depuis les tarifs : #inscription/?plan=plus
+  const [plan, setPlan] = useState<Plan>(() => {
+    const requested = new URLSearchParams(
+      location.hash.split("?")[1] || "",
+    ).get("plan");
+    return requested === "plus" || requested === "famille"
+      ? requested
+      : "gratuit";
+  });
+  const [promoCode, setPromoCode] = useState("");
   const tr = useText();
-  const suffix = invitationToken ? `/invitation/${invitationToken}` : "";
+  const suffix = invitationToken
+    ? `/invitation/${invitationToken}`
+    : meetingSearch !== undefined
+      ? `/rencontres${meetingSearch ? `/?${meetingSearch}` : ""}`
+      : "";
   const [register, setRegister] = useState(requestedRegister);
   const [mfaCode, setMfaCode] = useState(""),
     [mfaRequired, setMfaRequired] = useState(false);
@@ -123,11 +142,16 @@ export default function AuthPage({
     [busy, setBusy] = useState(false),
     [error, setError] = useState<FormError | null>(null);
   // Arrivée depuis un lien d’invitation : l’adresse invitée est rappelée et pré-remplie.
-  const [invited, setInvited] = useState<{ email: string; role: string; accountExists: boolean } | null>(null);
+  const [invited, setInvited] = useState<{
+    email: string;
+    role: string;
+    accountExists: boolean;
+  } | null>(null);
   // L’inscription d’une personne invitée se fait sur la page d’invitation : mot de passe
   // généré et pré-rempli, puis fenêtre récapitulative avec le mot de passe à copier.
   useEffect(() => {
-    if (invitationToken && requestedRegister) window.location.replace(`#invitation/${invitationToken}`);
+    if (invitationToken && requestedRegister)
+      window.location.replace(`#invitation/${invitationToken}`);
   }, [invitationToken, requestedRegister]);
   // Mot de passe proposé à la personne invitée : généré ici, affiché à elle seule.
   function usePassword(password: string) {
@@ -138,13 +162,17 @@ export default function AuthPage({
   useEffect(() => {
     if (!invitationToken) return;
     const controller = new AbortController();
-    api.invitationPreview(invitationToken, controller.signal).then((preview) => {
-      setInvited(preview);
-      setForm((current) => ({ ...current, email: preview.email }));
-      // Une adresse neuve doit ouvrir la création avec son mot de passe généré,
-      // même si le lien reçu ou conservé pointe encore sur la connexion.
-      if (!preview.accountExists) window.location.replace(`#invitation/${invitationToken}`);
-    }).catch(() => {});
+    api
+      .invitationPreview(invitationToken, controller.signal)
+      .then((preview) => {
+        setInvited(preview);
+        setForm((current) => ({ ...current, email: preview.email }));
+        // Une adresse neuve doit ouvrir la création avec son mot de passe généré,
+        // même si le lien reçu ou conservé pointe encore sur la connexion.
+        if (!preview.accountExists)
+          window.location.replace(`#invitation/${invitationToken}`);
+      })
+      .catch(() => {});
     return () => controller.abort();
   }, [invitationToken]);
   async function submit(event: FormEvent) {
@@ -165,7 +193,9 @@ export default function AuthPage({
     setBusy(true);
     try {
       const user = register
-        ? await api.register(form)
+        ? await api.register(
+            checkout ? { ...form, plan, promoCode: promoCode.trim() } : form,
+          )
         : await api.login({ ...form, remember: false, mfaCode });
       onAuthenticated(user);
     } catch (e) {
@@ -209,32 +239,47 @@ export default function AuthPage({
         {tr(register ? "Créer mon compte" : "Heureux de vous retrouver.")}
       </h1>
       <p className="intro">
-        {tr(
-          register
-            ? "Un espace pour vous et vos compagnons."
-            : "Connectez-vous pour retrouver vos compagnons et leur quotidien.",
-        )}
+        {meetingSearch !== undefined
+          ? tr(
+              "Connectez-vous ou inscrivez-vous pour accéder aux rencontres. Vos critères de recherche sont conservés.",
+            )
+          : tr(
+              register
+                ? "Un espace pour vous et vos compagnons."
+                : "Connectez-vous pour retrouver vos compagnons et leur quotidien.",
+            )}
       </p>
       {invited && (invited.accountExists || register) && (
         <div className="auth-invitation-hint">
-          <p>{tr(
-            register
-              ? "Invitation à rejoindre l’équipe ({0}) : créez votre compte avec l’adresse {1}."
-              : "Invitation à rejoindre l’équipe ({0}) : connectez-vous avec l’adresse {1}.",
-            [tr(invited.role), invited.email],
-          )}</p>
-          {invited.accountExists && !register && <p>
-            {tr("Un compte existe déjà avec cette adresse : connectez-vous avec le mot de passe de ce compte pour confirmer l’invitation.")}
-            {" "}{tr("L’invitation ne crée pas de nouveau mot de passe.")}
-          </p>}
+          <p>
+            {tr(
+              register
+                ? "Invitation à rejoindre l’équipe ({0}) : créez votre compte avec l’adresse {1}."
+                : "Invitation à rejoindre l’équipe ({0}) : connectez-vous avec l’adresse {1}.",
+              [tr(invited.role), invited.email],
+            )}
+          </p>
+          {invited.accountExists && !register && (
+            <p>
+              {tr(
+                "Un compte existe déjà avec cette adresse : connectez-vous avec le mot de passe de ce compte pour confirmer l’invitation.",
+              )}{" "}
+              {tr("L’invitation ne crée pas de nouveau mot de passe.")}
+            </p>
+          )}
         </div>
       )}
       {invited && !invited.accountExists && !register && (
         <div className="auth-invitation-hint">
           <p>
-            {tr("Aucun compte n’existe encore pour {0}. Créez-le depuis l’invitation : un mot de passe vous sera proposé.", [invited.email])}
+            {tr(
+              "Aucun compte n’existe encore pour {0}. Créez-le depuis l’invitation : un mot de passe vous sera proposé.",
+              [invited.email],
+            )}
           </p>
-          <a className="button" href={`#invitation/${invitationToken}`}>{tr("Créer mon compte")}</a>
+          <a className="button" href={`#invitation/${invitationToken}`}>
+            {tr("Créer mon compte")}
+          </a>
         </div>
       )}
       <form
@@ -303,14 +348,24 @@ export default function AuthPage({
                 <p className="field-help">{tr(PASSWORD_RULE)}</p>
               )}
               {register && invitationToken && name === "password" && (
-                <PasswordSuggestion current={form.password} onUse={usePassword} />
+                <PasswordSuggestion
+                  current={form.password}
+                  onUse={usePassword}
+                />
               )}
             </div>
           );
         })}
         {!register && emailFormsAvailable && (
           <div className="forgot-line">
-            <a className="text-button" href={invitationToken ? `#reinitialisation/invitation/${invitationToken}` : "#reinitialisation"}>
+            <a
+              className="text-button"
+              href={
+                invitationToken
+                  ? `#reinitialisation/invitation/${invitationToken}`
+                  : "#reinitialisation"
+              }
+            >
               {tr("Mot de passe oublié ?")}
             </a>
           </div>
@@ -338,6 +393,15 @@ export default function AuthPage({
           <p id="auth-error" className="form-message error" role="alert">
             {tr(error.message)}
           </p>
+        )}
+        {register && checkout && (
+          <OfferFields
+            email={form.email}
+            plan={plan}
+            code={promoCode}
+            onPlan={setPlan}
+            onCode={setPromoCode}
+          />
         )}
         <button className="button submit" disabled={busy}>
           {tr(

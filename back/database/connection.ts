@@ -19,6 +19,7 @@ const migrations = [
   "012_wording.sql",
   "013_contact_wording.sql",
   "014_profile_postal_code.sql",
+  "017_profile_preferences.sql",
 ];
 const sql = (file: string) =>
   readFileSync(new URL(file, import.meta.url), "utf8");

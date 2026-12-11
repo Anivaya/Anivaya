@@ -139,6 +139,13 @@ export function mfaService(db: Database, keyPath: string) {
         return;
       }
     }
+    // Pendant l’activation, seul le code de l’application est attendu.
+    if (pending)
+      throw new ApiError(
+        400,
+        "Code invalide ou expiré. Saisissez le code à 6 chiffres affiché par votre application.",
+        "mfaCode",
+      );
     throw new ApiError(
       401,
       "Code invalide ou déjà utilisé. Utilisez un nouveau code ou un code de secours.",
@@ -172,7 +179,7 @@ export function mfaService(db: Database, keyPath: string) {
       const secret = randomBytes(20),
         encoded = base32(secret);
       db.prepare(
-        "INSERT INTO account_mfa(account,secret,expires) VALUES (?,?,?) ON CONFLICT(account) DO UPDATE SET secret=excluded.secret,expires=excluded.expires,last_step=-1",
+        "INSERT INTO account_mfa(account,secret,expires) VALUES (?,?,?) ON CONFLICT(account) DO UPDATE SET secret=excluded.secret,expires=excluded.expires,last_step=-1,recovery='[]'",
       ).run(id, encrypt(secret), Date.now() + 10 * 60 * 1000);
       const uri = `otpauth://totp/${encodeURIComponent("Anivaya:" + email)}?secret=${encoded}&issuer=Anivaya&algorithm=SHA1&digits=6&period=30`;
       return {
@@ -181,19 +188,57 @@ export function mfaService(db: Database, keyPath: string) {
         expiresIn: 600,
       };
     },
+    /**
+     * Activation en deux temps après la préparation (`setup`) :
+     * `verify` contrôle le code de l’application et remet les codes de secours ;
+     * `confirm` active la protection dès qu’un de ces codes est saisi, preuve qu’ils
+     * ont été conservés. Ce code reste utilisable ensuite.
+     */
     change(id: string, action: string, code: unknown) {
       return transaction(db, () => {
-        if (action === "enable") {
-          if (row(id)?.enabled)
+        if (action === "verify" || action === "confirm") {
+          const config = row(id);
+          if (config?.enabled)
             throw new ApiError(
               409,
               "La double authentification est déjà active.",
             );
-          verify(id, code, true);
+          if (!config || config.expires < Date.now())
+            throw new ApiError(
+              400,
+              "La configuration a expiré. Recommencez l’activation.",
+              "mfaCode",
+            );
+          if (action === "verify") {
+            verify(id, code, true);
+            // Le temps de noter les codes de secours avant de confirmer.
+            db.prepare("UPDATE account_mfa SET expires=? WHERE account=?").run(
+              Date.now() + 10 * 60 * 1000,
+              id,
+            );
+            return { codes: recovery(id) };
+          }
+          const codes = JSON.parse(config.recovery) as string[],
+            value =
+              typeof code === "string"
+                ? code.trim().replaceAll(" ", "").toUpperCase()
+                : "";
+          if (!codes.length)
+            throw new ApiError(
+              400,
+              "Vérifiez d’abord le code de votre application d’authentification.",
+              "mfaCode",
+            );
+          if (!value || !codes.includes(digest(value)))
+            throw new ApiError(
+              400,
+              "Ce code de secours ne correspond pas. Saisissez l’un des codes affichés.",
+              "mfaCode",
+            );
           db.prepare("UPDATE account_mfa SET enabled=1 WHERE account=?").run(
             id,
           );
-          return { codes: recovery(id) };
+          return { enabled: true, codes: [] };
         }
         if (!["disable", "renew"].includes(action))
           throw new ApiError(400, "Action inconnue.");

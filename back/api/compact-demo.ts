@@ -5,7 +5,7 @@ import type { AdminRecord } from "../../shared/admin.ts";
 import { transaction } from "../database/connection.ts";
 
 /** Sandbox remplie : deux connexions de test et trois foyers ; les deux comptes vides restent séparés. */
-export const compactDemoIds = ["demo", "demo-admin", "sample-01", "sample-02", "sample-06"] as const;
+export const compactDemoIds = ["demo", "demo-admin", "demo-free", "demo-family", "sample-01", "sample-02", "sample-06"] as const;
 export const compactDemoAllows = (db: Database, id: string) =>
   db.previewDemo !== "sample" || (compactDemoIds as readonly string[]).includes(id);
 export const compactDemoRecordAllows = (db: Database, data: Partial<AdminRecord>) =>

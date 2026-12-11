@@ -18,11 +18,12 @@ const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
 test("Envoi réel des e-mails : fournisseur configuré uniquement", () => {
-  const keys = ["MAIL_PROVIDER", "SMTP_HOST", "RESEND_API_KEY", "ANIVAYA_TESTING_PREVIEW"] as const;
+  const keys = ["MAIL_PROVIDER", "SMTP_HOST", "RESEND_API_KEY", "MAIL_FROM", "ANIVAYA_TESTING_PREVIEW"] as const;
   const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
   try {
     for (const k of keys) delete process.env[k];
     assert.equal(mailDelivers(), false, "boîte locale de développement");
+    process.env.MAIL_FROM = "Anivaya <sender@anivaya.test>";
     process.env.SMTP_HOST = "smtp.test.invalid";
     assert.equal(mailDelivers(), true);
     process.env.MAIL_PROVIDER = "disabled";
@@ -31,6 +32,8 @@ test("Envoi réel des e-mails : fournisseur configuré uniquement", () => {
     assert.equal(mailDelivers(), false, "clé Resend absente");
     process.env.RESEND_API_KEY = "re_test";
     assert.equal(mailDelivers(), true);
+    delete process.env.MAIL_FROM;
+    assert.equal(mailDelivers(), false, "expéditeur obligatoire pour un envoi réel");
   } finally {
     for (const k of keys) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
   }
@@ -176,6 +179,34 @@ test("Administration : invitations, suppressions, fiches publiques, imports, sé
       }
     },
   );
+
+  await t.test("un refus du fournisseur rend le lien manuel ; un renouvellement accepté ne l’expose plus", async t => {
+    const saved = { MAIL_PROVIDER: process.env.MAIL_PROVIDER, RESEND_API_KEY: process.env.RESEND_API_KEY, MAIL_FROM: process.env.MAIL_FROM };
+    Object.assign(process.env, { MAIL_PROVIDER: "resend", RESEND_API_KEY: "fixture-key", MAIL_FROM: "Anivaya <sender@anivaya.test>" });
+    t.after(() => { for (const [key, value] of Object.entries(saved)) if (value === undefined) delete process.env[key]; else process.env[key] = value; });
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    t.mock.method(globalThis, "fetch", (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      if (String(input) === "https://api.resend.com/emails") {
+        calls++;
+        assert.ok(db.prepare("SELECT id FROM admin_invitations WHERE email=?").get("delivery@anivaya-courrier.fr"));
+        return Promise.resolve(calls === 1 ? new Response("rejected", { status: 403 }) : Response.json({ id: "email-id" }));
+      }
+      assert.ok(String(input).startsWith(base));
+      return originalFetch(input, init);
+    });
+    const invitation = await json<AdminRecord>("/admin/team", "POST", { email: "delivery@anivaya-courrier.fr", role: "Support" }, admin.cookie, 201);
+    assert.match(invitation.invitationLink || "", /#invitation\/[a-f0-9]{64}$/);
+    assert.match(invitation.note || "", /n’a pas été envoyé/);
+    const renewed = await act("team", invitation, "renew");
+    assert.equal(renewed.invitationLink, undefined);
+    assert.match(renewed.note || "", /accepté/);
+    assert.equal(calls, 2);
+    const listed = (await list("team")).items.find(row => row.id === invitation.id)!;
+    assert.equal(listed.invitationLink, undefined);
+    assert.doesNotMatch(listed.note || "", /a été envoyé/);
+    assert.equal((await req(`/admin/team/${renewed.id}/actions`, "POST", { action: "cancel", note: "Fin du test" }, admin.cookie)).status, 204);
+  });
 
   await t.test(
     "inviter un compte existant conserve ses identifiants et son identité",

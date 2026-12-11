@@ -1,10 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import nodemailer from "nodemailer";
-import type { Transporter } from "nodemailer";
 import { databasePath } from "../database/connection.ts";
 import { testingPreview } from "./preview.ts";
+import { isMailAddress, mailConfiguration } from "./mail-config.ts";
 
 export interface Mail {
   to: string;
@@ -28,11 +29,9 @@ export function excludeFromMail(addresses: string[]) {
   for (const address of addresses) excluded.add(address.toLowerCase());
 }
 
-let transporter: Transporter | null | undefined;
 function smtp() {
-  if (transporter !== undefined) return transporter;
   const host = process.env.SMTP_HOST;
-  transporter = host
+  return host
     ? nodemailer.createTransport({
         host,
         port: Number(process.env.SMTP_PORT || 587),
@@ -46,7 +45,6 @@ function smtp() {
           : undefined,
       })
     : null;
-  return transporter;
 }
 
 /** Adresse publique du site, pour les liens des e-mails. */
@@ -77,58 +75,78 @@ function html(mail: Mail) {
 }
 
 /**
- * Envoie un e-mail. Avec `SMTP_HOST`, il part réellement ; sans configuration, il est
- * déposé dans la boîte locale (`MAIL_OUTBOX`, par défaut `database/data/outbox`) pour
- * être consulté. Un échec d’envoi est journalisé sans interrompre l’action de l’utilisateur.
- */
-/**
  * Un e-mail part-il réellement ? Faux en recette, envoi désactivé, ou sans fournisseur
  * configuré (le message n’est alors que déposé dans la boîte locale de développement).
  */
 export function mailDelivers() {
   if (testingPreview()) return false;
-  const provider = process.env.MAIL_PROVIDER;
-  if (provider === "disabled") return false;
-  if (provider === "resend") return Boolean(process.env.RESEND_API_KEY);
-  return Boolean(process.env.SMTP_HOST);
+  const { provider, issues } = mailConfiguration();
+  return ["smtp", "resend"].includes(provider) && issues.length === 0;
 }
 
+/** "sent" means accepted by the provider, not confirmed in the recipient inbox. */
 export async function sendMail(
   mail: Mail,
 ): Promise<"sent" | "outbox" | "skipped" | "failed"> {
   if (testingPreview()) return "skipped";
-  if (process.env.MAIL_PROVIDER === "disabled") return "failed";
+  const config = mailConfiguration();
+  if (config.provider === "disabled") return "failed";
   const to = mail.to.trim().toLowerCase();
   if (!to || reserved.test(to) || excluded.has(to)) return "skipped";
-  const from = process.env.MAIL_FROM || "Anivaya <no-reply@anivaya.fr>";
+  const from = config.from || "Anivaya <no-reply@anivaya.test>";
   const text = mail.action
     ? `${mail.text}\n\n${mail.action.label} : ${mail.action.url}`
     : mail.text;
   try {
-    if (process.env.MAIL_PROVIDER === "resend") {
-      if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is missing.");
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-          ...(mail.idempotencyKey ? { "Idempotency-Key": mail.idempotencyKey } : {}),
-        },
-        body: JSON.stringify({ from, to: [to], subject: mail.subject, text, html: html(mail) }),
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (!response.ok) throw new Error(`Resend rejected the email (${response.status}).`);
-      return "sent";
+    if (config.issues.length) throw new Error(config.issues.join(" "));
+    if (!isMailAddress(to) || /[\r\n]/.test(mail.subject)) throw new Error("Destinataire ou objet invalide.");
+    if (mail.action && !/^https?:\/\//i.test(mail.action.url)) throw new Error("Lien de message invalide.");
+    if (config.provider === "resend") {
+      // Reuse both payload and key across retries, including an ambiguous timeout.
+      const key = mail.idempotencyKey || randomUUID();
+      const body = JSON.stringify({ from, to: [to], subject: mail.subject, text, html: html(mail), ...(config.replyTo ? { reply_to: config.replyTo } : {}) });
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let response: Response;
+        try {
+          response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+              "Content-Type": "application/json",
+              "Idempotency-Key": key,
+            },
+            body,
+            signal: AbortSignal.timeout(8_000),
+          });
+        } catch {
+          if (attempt === 2) throw new Error("Resend est injoignable après trois tentatives.");
+          await delay(500 * 2 ** attempt);
+          continue;
+        }
+        if (response.ok) {
+          const result = await response.json().catch(() => null) as { id?: string } | null;
+          if (typeof result?.id !== "string" || !result.id) throw new Error("Resend n’a pas confirmé la prise en charge du message.");
+          return "sent";
+        }
+        await response.body?.cancel();
+        const retryAfter = Number(response.headers.get("retry-after") || 0) * 1000;
+        if (attempt === 2 || !(response.status === 429 || response.status >= 500) || retryAfter > 3000)
+          throw new Error(`Resend a refusé le message (HTTP ${response.status}).`);
+        await delay(Math.max(500 * 2 ** attempt, retryAfter || 0));
+      }
+      return "failed";
     }
-    const transport = smtp();
+    const transport = config.provider === "smtp" ? smtp() : null;
     if (transport) {
-      await transport.sendMail({
+      const result = await transport.sendMail({
         from,
         to,
         subject: mail.subject,
         text,
         html: html(mail),
+        ...(config.replyTo ? { replyTo: config.replyTo } : {}),
       });
+      if (!result.accepted?.length || result.rejected?.length) throw new Error("SMTP n’a pas accepté le destinataire.");
       return "sent";
     }
     const outbox =
@@ -144,7 +162,8 @@ export async function sendMail(
     );
     return "outbox";
   } catch (error) {
-    console.error("Envoi d’e-mail impossible :", (error as Error).message);
+    // SMTP errors may contain credentials, addresses or provider response text.
+    console.error("Envoi d’e-mail impossible :", config.provider === "smtp" ? "échec SMTP (connexion, authentification ou destinataire)." : (error as Error).message);
     return "failed";
   }
 }

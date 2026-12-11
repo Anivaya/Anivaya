@@ -1,14 +1,21 @@
 /** Interface copy only; names and user content remain unchanged. */
 export const particularEnglish: Record<string, string> = {
-  "Les e-mails, formulaires de contact et modifications administratives sont actuellement indisponibles.": "Emails, contact forms and administrative changes are currently unavailable.",
+  "Les e-mails, formulaires de contact et modifications administratives sont actuellement indisponibles.":
+    "Emails, contact forms and administrative changes are currently unavailable.",
   "Professionnel fictif": "Fictional professional",
-  "Professionnel fictif : aucun rendez-vous réel ne sera organisé.": "Fictional professional: no real appointment will be arranged.",
+  "Professionnel fictif : aucun rendez-vous réel ne sera organisé.":
+    "Fictional professional: no real appointment will be arranged.",
   "Renseignez les informations de suivi.": "Enter the follow-up information.",
-  "Sans date de document, l’événement sera enregistré à la date d’aujourd’hui.": "Without a document date, the event will be recorded with today’s date.",
-  "La fiche d’urgence et le QR code ne sont pas encore générés": "The emergency sheet and QR code have not been generated yet",
-  "Créez sa fiche pour rendre ses informations essentielles accessibles en cas d’urgence.": "Create the sheet to make essential information accessible in an emergency.",
-  "PDF, JPEG ou PNG · 10 Mo maximum · Conservés dans votre espace privé.": "PDF, JPEG or PNG · Up to 10 MB · Stored in your private space.",
-  "Informations déclaratives conservées dans votre carnet.": "Self-reported information stored in your record.",
+  "Sans date de document, l’événement sera enregistré à la date d’aujourd’hui.":
+    "Without a document date, the event will be recorded with today’s date.",
+  "La fiche d’urgence et le QR code ne sont pas encore générés":
+    "The emergency sheet and QR code have not been generated yet",
+  "Créez sa fiche pour rendre ses informations essentielles accessibles en cas d’urgence.":
+    "Create the sheet to make essential information accessible in an emergency.",
+  "PDF, JPEG ou PNG · 10 Mo maximum · Conservés dans votre espace privé.":
+    "PDF, JPEG or PNG · Up to 10 MB · Stored in your private space.",
+  "Informations déclaratives conservées dans votre carnet.":
+    "Self-reported information stored in your record.",
   Ouvert: "Open",
   "En cours": "In progress",
   Résolu: "Resolved",
@@ -267,16 +274,20 @@ export const particularEnglish: Record<string, string> = {
     "Change your filters or suggest a meet-up for your companions.",
   "Chaque compte dispose de sa propre base de données. Les mots de passe sont hachés et la session est conservée dans un cookie sécurisé, valable 24 heures au maximum. Les documents et photos importés restent dans votre espace.":
     "Each account has its own database. Passwords are hashed and the session is stored in a secure cookie, valid for up to 24 hours. Imported documents and photos stay in your space.",
-  "Le destinataire retrouve les documents dans « Partage avec moi », en lecture seule, jusqu’à la date choisie.": "The recipient can find the documents in ‘Shared with me’, with read-only access until the selected date.",
+  "Le destinataire retrouve les documents dans « Partage avec moi », en lecture seule, jusqu’à la date choisie.":
+    "The recipient can find the documents in ‘Shared with me’, with read-only access until the selected date.",
   "Chargement du document…": "Loading document…",
-  "Profil incomplet : complétez les informations avec": "Profile incomplete: complete the information with",
+  "Profil incomplet : complétez les informations avec":
+    "Profile incomplete: complete the information with",
   "« Modifier le profil »": "“Edit profile”",
   "Page précédente": "Previous page",
   "Page suivante": "Next page",
-  "Aperçu indisponible. Vous pouvez télécharger le document.": "Preview unavailable. You can download the document.",
+  "Aperçu indisponible. Vous pouvez télécharger le document.":
+    "Preview unavailable. You can download the document.",
   "Chaque destinataire reçoit une invitation par e-mail et retrouve les documents dans « Partage avec moi », en lecture seule, jusqu’à la date choisie.":
     "Each recipient receives an email invitation and can find the documents in “Shared with me”, with read-only access until your chosen date.",
-  "Chaque type activé arrive dans votre espace.": "Enabled notifications appear in your account.",
+  "Chaque type activé arrive dans votre espace.":
+    "Enabled notifications appear in your account.",
   "Chaque type activé arrive dans votre espace et par e-mail, à l’adresse de votre compte.":
     "Each enabled type appears in your space and is emailed to your account address.",
   "Chargement de la fiche…": "Loading sheet…",
@@ -320,6 +331,65 @@ export const particularEnglish: Record<string, string> = {
   Complet: "Full",
   "Confier la suppression à l’équipe": "Ask the team to delete my account",
   "Configurer sans QR": "Set up without a QR code",
+  "Associer votre application": "Link your app",
+  "Scannez ce QR dans votre application d’authentification, puis saisissez le code à 6 chiffres qu’elle affiche.":
+    "Scan this QR code in your authenticator app, then enter the 6-digit code it shows.",
+  "Ils sont affichés une seule fois et permettent de vous connecter sans votre application.":
+    "They are shown only once and let you sign in without your app.",
+  Continuer: "Continue",
+  "Vérifier le code": "Check the code",
+  "Étape {0} sur {1}": "Step {0} of {1}",
+  "La double authentification est activée. Un code vous sera demandé à chaque connexion.":
+    "Two-factor authentication is on. A code will be requested each time you sign in.",
+  "Code de vérification": "Verification code",
+  "Code de secours": "Backup code",
+  "Saisissez l’un des codes ci-dessus : la double authentification s’active aussitôt, et ce code reste utilisable.":
+    "Enter one of the codes above: two-factor authentication turns on straight away, and this code stays usable.",
+  "Code invalide ou expiré. Saisissez le code à 6 chiffres affiché par votre application.":
+    "Invalid or expired code. Enter the 6-digit code shown by your app.",
+  "Vérifiez d’abord le code de votre application d’authentification.":
+    "Check the code from your authenticator app first.",
+  "Ce code de secours ne correspond pas. Saisissez l’un des codes affichés.":
+    "This backup code does not match. Enter one of the codes shown.",
+  "Votre abonnement": "Your subscription",
+  "Chargement de l’abonnement…": "Loading your subscription…",
+  Offre: "Plan",
+  Tarif: "Price",
+  "Depuis le": "Since",
+  "Renouvellement mensuel. Tous vos services sont inclus.":
+    "Monthly renewal. All your services are included.",
+  "Offre gratuite, sans engagement. Les offres Anivaya+ et Famille ajoutent Rencontres et d’autres services.":
+    "Free plan, no commitment. The Anivaya+ and Family plans add Meetings and other services.",
+  "Offre gratuite, sans engagement. Les offres payantes ne sont pas encore ouvertes.":
+    "Free plan, no commitment. Paid plans are not open yet.",
+  "Voir mon abonnement": "View my subscription",
+  "Votre abonnement est actif": "Your subscription is active",
+  "Code {0} : −{1} %.": "Code {0}: −{1}%.",
+  "Total par mois": "Total per month",
+  Facturation: "Billing",
+  "Mensuelle, résiliable à tout moment": "Monthly, cancel anytime",
+  Aucun: "None",
+  "Paiement simulé": "Simulated payment",
+  "Aucune carte n’est demandée et aucun montant n’est prélevé.":
+    "No card is requested and no amount is charged.",
+  "Revenir au choix de l’offre": "Back to plan selection",
+  "Paiement…": "Paying…",
+  "C’est activé !": "It’s activated!",
+  "Votre offre {0} est active dès maintenant.":
+    "Your {0} plan is active right now.",
+  "Paiement simulé : aucun montant n’a été prélevé. Vous pouvez résilier depuis « Mon abonnement ».":
+    "Simulated payment: no amount was charged. You can cancel from “My subscription”.",
+  "Choisir cette offre": "Choose this plan",
+  "Résilier {0} ?": "Cancel {0}?",
+  "Votre compte repasse immédiatement à l’offre gratuite. Vous perdez l’accès à Rencontres et vos annonces sont retirées. Vos animaux, documents et rappels sont conservés.":
+    "Your account goes back to the free plan immediately. You lose access to Meetings and your listings are removed. Your pets, documents and reminders are kept.",
+  "Résiliation…": "Cancelling…",
+  "Résilier l’abonnement": "Cancel subscription",
+  "Garder mon abonnement": "Keep my subscription",
+  "Votre abonnement est résilié. Votre compte est repassé à l’offre gratuite.":
+    "Your subscription is cancelled. Your account is back on the free plan.",
+  "Vous n’avez pas d’abonnement payant à résilier.":
+    "You have no paid subscription to cancel.",
   Confirmer: "Confirm",
   "Confirmer et payer": "Confirm and pay",
   "Confirmer la suppression": "Confirm deletion",
@@ -530,7 +600,7 @@ export const particularEnglish: Record<string, string> = {
     "Deletion is permanent: your account and space cannot be recovered.",
   Langue: "Language",
   "Le QR de ": "The QR code for ",
-  "Le QR ouvre sa fiche publique. Sauvegardez pour publier vos choix de visibilité.":
+  "Le QR ouvre sa fiche publique. Enregistrez pour publier vos choix de visibilité.":
     "The QR code opens the public sheet. Save to publish your visibility choices.",
   "Le contenu de ce partage n’est pas disponible.":
     "This shared content is unavailable.",
@@ -833,6 +903,7 @@ export const particularEnglish: Record<string, string> = {
   "Sans fichier": "No file",
   Sauvegarder: "Save",
   "Sauvegarder la désactivation": "Save deactivation",
+  "Enregistrer la désactivation": "Save deactivation",
   "Sauvegarde…": "Saving…",
   "Scannez ce QR dans votre application d’authentification, puis saisissez le code obtenu.":
     "Scan this QR code with your authenticator app, then enter the code it provides.",
@@ -844,6 +915,16 @@ export const particularEnglish: Record<string, string> = {
   "Sexe non renseigné": "Sex not provided",
   "Signalement enregistré": "Report saved",
   "Signaler cette fiche": "Report this profile",
+  "Signaler cette annonce": "Report this listing",
+  "L’annonce de {0} a été retirée": "{0}’s listing has been removed",
+  "L’équipe de modération l’a retirée à la suite d’un signalement. Vous pouvez publier une annonce corrigée.":
+    "The moderation team removed it following a report. You can publish a corrected listing.",
+  "Ouvrir Rencontres": "Open Meetings",
+  "Annonce de {0}, proposée par {1}.": "{0}’s listing, posted by {1}.",
+  "Vous ne pouvez pas signaler votre propre annonce.":
+    "You cannot report your own listing.",
+  "Vous avez déjà signalé cette annonce.":
+    "You have already reported this listing.",
   "Signaler cette fiche à l’équipe Anivaya":
     "Report this profile to the Anivaya team",
   "Signaler cette personne": "Report this person",
@@ -955,6 +1036,9 @@ export const particularEnglish: Record<string, string> = {
     "Your documents are private. You choose which documents to share, with whom, and when access ends.",
   "Vos informations": "Your information",
   "Vos notifications": "Your notifications",
+  "Mes notifications": "My notifications",
+  "Abandonner les modifications ?": "Discard changes?",
+  "Votre saisie n’a pas été enregistrée.": "Your changes have not been saved.",
   "Vos paramètres sont à jour": "Your settings are up to date",
   "Vos personnes de confiance": "Your trusted people",
   "Vos proches et professionnels de confiance apparaîtront ici.":
@@ -1035,6 +1119,8 @@ export const particularEnglish: Record<string, string> = {
   "{0} · {1} Mo": "{0} · {1} MB",
   "{0} élément{1} sélectionné{2}": "{0} selected item{1}",
   "À partir de": "From",
+  "Prochain créneau disponible : {0}": "Next available slot: {0}",
+  "Aucun créneau disponible dans les 60 prochains jours": "No slot available in the next 60 days",
   "À propos de cette version": "About this version",
   "À venir": "Upcoming",
   "Écrire un autre message": "Write another message",
@@ -1585,6 +1671,10 @@ export const particularEnglish: Record<string, string> = {
   "Un échange dans {0}": "A conversation in {0}",
   "{0} souhaite devenir votre ami": "{0} wants to be your friend",
   "{0} vous partage « {1} »": "{0} is sharing “{1}” with you",
+  "Rendez-vous confirmé · {0}": "Appointment confirmed · {0}",
+  "Rendez-vous déplacé · {0}": "Appointment moved · {0}",
+  "Rendez-vous annulé · {0}": "Appointment cancelled · {0}",
+  "Langue invalide.": "Invalid language.",
   "Document de {0}, en lecture seule jusqu’au {1}.":
     "Document for {0}, with read-only access until {1}.",
   "À faire le {0}.": "Due on {0}.",
@@ -1642,23 +1732,317 @@ export const particularEnglish: Record<string, string> = {
   "Nouveau mot de passe": "New password",
   "Confirmer le nouveau mot de passe": "Confirm the new password",
   "Indiquez votre mot de passe actuel.": "Enter your current password.",
-  "Les deux mots de passe ne correspondent pas.": "The two passwords do not match.",
-  "Mot de passe modifié. Vos autres sessions ont été fermées.": "Password changed. Your other sessions have been signed out.",
-  "Générez un mot de passe ou saisissez le vôtre. Vos autres sessions seront fermées.": "Generate a password or type your own. Your other sessions will be signed out.",
-  "Mot de passe oublié ? Recevez un lien par e-mail pour en choisir un nouveau.": "Forgot your password? Get a link by email to choose a new one.",
+  "Les deux mots de passe ne correspondent pas.":
+    "The two passwords do not match.",
+  "Mot de passe modifié. Vos autres sessions ont été fermées.":
+    "Password changed. Your other sessions have been signed out.",
+  "Générez un mot de passe ou saisissez le vôtre. Vos autres sessions seront fermées.":
+    "Generate a password or type your own. Your other sessions will be signed out.",
+  "Mot de passe oublié ? Recevez un lien par e-mail pour en choisir un nouveau.":
+    "Forgot your password? Get a link by email to choose a new one.",
   "Recevoir un lien par e-mail": "Get a link by email",
   "Enregistrement…": "Saving…",
   "Générer un mot de passe": "Generate a password",
   "Générer un autre mot de passe": "Generate another password",
   "Mot de passe généré": "Generated password",
-  "Copié": "Copied",
-  "Copier": "Copy",
-  "Notez-le dans un endroit sûr : il ne sera plus affiché après la création du compte. Vous pouvez aussi saisir le vôtre.": "Write it down somewhere safe: it will not be shown again after the account is created. You can also type your own.",
+  Copié: "Copied",
+  Copier: "Copy",
+  "Notez-le dans un endroit sûr : il ne sera plus affiché après la création du compte. Vous pouvez aussi saisir le vôtre.":
+    "Write it down somewhere safe: it will not be shown again after the account is created. You can also type your own.",
   "Le mot de passe actuel est incorrect.": "The current password is incorrect.",
-  "Choisissez un mot de passe différent de l’actuel.": "Choose a password different from the current one.",
-  "Notez-le dans un endroit sûr : il ne sera plus affiché après l’enregistrement. Vous pouvez aussi saisir le vôtre.": "Write it down somewhere safe: it will not be shown again after saving. You can also type your own.",
+  "Choisissez un mot de passe différent de l’actuel.":
+    "Choose a password different from the current one.",
+  "Notez-le dans un endroit sûr : il ne sera plus affiché après l’enregistrement. Vous pouvez aussi saisir le vôtre.":
+    "Write it down somewhere safe: it will not be shown again after saving. You can also type your own.",
   "Saisissez votre mot de passe.": "Enter your password.",
-  "Un compte existe déjà avec cette adresse : connectez-vous avec le mot de passe de ce compte pour confirmer l’invitation.": "An account already exists with this address: sign in with that account’s password to confirm the invitation.",
-  "Mot de passe oublié ? Utilisez « Mot de passe oublié » sur la page de connexion pour recevoir un lien.": "Forgot your password? Use “Forgot password” on the sign-in page to receive a link.",
-  "Le mot de passe d’un compte existant n’est jamais pré-rempli. Si vous ne le connaissez plus, demandez à l’administration une invitation à une autre adresse.": "The password of an existing account is never prefilled. If you no longer know it, ask the administration for an invitation to another address.",
+  "Un compte existe déjà avec cette adresse : connectez-vous avec le mot de passe de ce compte pour confirmer l’invitation.":
+    "An account already exists with this address: sign in with that account’s password to confirm the invitation.",
+  "Mot de passe oublié ? Utilisez « Mot de passe oublié » sur la page de connexion pour recevoir un lien.":
+    "Forgot your password? Use “Forgot password” on the sign-in page to receive a link.",
+  "Le mot de passe d’un compte existant n’est jamais pré-rempli. Si vous ne le connaissez plus, demandez à l’administration une invitation à une autre adresse.":
+    "The password of an existing account is never prefilled. If you no longer know it, ask the administration for an invitation to another address.",
+  // Rencontres : découverte des annonces, coups de cœur et discussion.
+  Rencontres: "Meetings",
+  "Connectez-vous ou inscrivez-vous pour accéder aux rencontres. Vos critères de recherche sont conservés.":
+    "Sign in or sign up to access meetings. Your search criteria are kept.",
+  "Découvrez leur caractère. Rencontrez leur humain.":
+    "Discover their character. Meet their human.",
+  "Découvrez les rencontres pour saillies": "Discover breeding meetings",
+  "Afficher les profils": "Show profiles",
+  "Coups de cœur": "Favourites",
+  "Coup de cœur": "Favourite",
+  "En favoris": "In favourites",
+  "Mes critères": "My criteria",
+  Critères: "Criteria",
+  Réinitialiser: "Reset",
+  "Toutes les races": "All breeds",
+  "Tous les sexes": "All sexes",
+  "Afficher {0}": "Show {0}",
+  "Retour aux profils": "Back to profiles",
+  "Agrandir la photo de {0}": "Enlarge {0}’s photo",
+  "Découvrir le profil de {0}": "Discover {0}’s profile",
+  "Photo d’illustration de {0}": "Illustrative photo of {0}",
+  "Photo de {0}": "Photo of {0}",
+  "Fermer la photo": "Close photo",
+  "Retirer {0} des favoris": "Remove {0} from favourites",
+  "Ajouter {0} aux favoris": "Add {0} to favourites",
+  "{0} a été retiré de vos coups de cœur.":
+    "{0} has been removed from your favourites.",
+  "{0} a rejoint vos coups de cœur.": "{0} has joined your favourites.",
+  "Découvrez le profil suivant.": "Discover the next profile.",
+  "Découvrez {0}.": "Discover {0}.",
+  Discuter: "Chat",
+  "{0} vous présente {1}": "{0} introduces {1}",
+  "Son humain, à {0}": "Their human, in {0}",
+  "Une rencontre commence aussi entre propriétaires.":
+    "A meeting also starts between owners.",
+  "Mes petits bonheurs": "My little joys",
+  "Un mot de {0}": "A word from {0}",
+  "{0}, propriétaire de {1}": "{0}, owner of {1}",
+  "Leur envie de rencontre": "What they are hoping for",
+  "Faire connaissance avec {0}": "Get to know {0}",
+  "Découverte des animaux": "Discovering the animals",
+  "Profil précédent": "Previous profile",
+  "Profil suivant": "Next profile",
+  Précédent: "Previous",
+  Suivant: "Next",
+  "Ce qui fait son bonheur": "What makes them happy",
+  "Découvrir son histoire": "Discover their story",
+  "Parcourir les animaux": "Browse the animals",
+  "Prochaines rencontres": "Next meetings",
+  "D’autres belles rencontres": "More lovely meetings",
+  "À découvrir à votre rythme": "To discover at your own pace",
+  "Vos coups de cœur": "Your favourites",
+  "Ceux qui vous ont fait craquer": "The ones who won you over",
+  "Retrouvez-les ici et prenez le temps de faire connaissance.":
+    "Find them here and take the time to get to know each other.",
+  "Retrouver {0}": "See {0} again",
+  "Vous avez fait le tour des rencontres !": "You have seen all the meetings!",
+  "Vos coups de cœur vous attendent. Vous pouvez aussi revoir les profils ou changer vos critères.":
+    "Your favourites are waiting for you. You can also review the profiles or change your criteria.",
+  "Revoir les profils": "Review the profiles",
+  "La bonne rencontre se fait parfois attendre.":
+    "The right match sometimes takes a little time.",
+  "Aucun profil ne correspond à ces critères. Essayez une autre ville ou élargissez votre recherche.":
+    "No profile matches these criteria. Try another city or widen your search.",
+  "Voir tous les profils": "See all profiles",
+  "Aucun coup de cœur pour ces critères": "No favourite for these criteria",
+  "Vos favoris sont toujours là. Élargissez vos critères pour les retrouver.":
+    "Your favourites are still there. Widen your criteria to find them again.",
+  "Effacer les critères": "Clear criteria",
+  "Votre premier coup de cœur vous attend":
+    "Your first favourite is waiting for you",
+  "Un regard, une petite bouille… touchez le cœur d’un profil pour le garder près de vous.":
+    "A look, a sweet little face… tap a profile’s heart to keep it close.",
+  "Découvrir les animaux": "Discover the animals",
+  "Écrivez un message pour continuer.": "Write a message to continue.",
+  "Discussion · {0}": "Conversation · {0}",
+  "Fermer la discussion": "Close the conversation",
+  "Messages de la discussion": "Conversation messages",
+  "Commencez la discussion.": "Start the conversation.",
+  "Bonjour, j’aimerais en savoir plus…": "Hello, I would like to know more…",
+  // Rencontres : annonces, messagerie et publication de son animal.
+  "Coups de cœur enregistrés · Échanges par la messagerie · D’abord entre propriétaires.":
+    "Favourites saved · Conversations in Messaging · Owners talk first.",
+  "Proposer mon animal": "List my animal",
+  "Mon annonce": "My listing",
+  "Les rencontres ne sont pas disponibles pour le moment.":
+    "Meetings are unavailable at the moment.",
+  "Les premières rencontres arrivent bientôt.":
+    "The first matches are coming soon.",
+  "Aucun autre animal n’est proposé pour le moment. Présentez le vôtre pour ouvrir le bal.":
+    "No other animal is listed yet. Introduce yours to get things started.",
+  "Moins d’un an": "Under one year old",
+  "Profil d’exemple : son propriétaire fictif ne répondra pas. Vos messages restent dans votre messagerie.":
+    "Sample profile: its fictional owner will not reply. Your messages stay in your messaging.",
+  "Vos messages sont envoyés à {0}. Retrouvez cette discussion dans votre messagerie.":
+    "Your messages are sent to {0}. You can find this conversation in your messaging.",
+  "Ouvrir dans la messagerie": "Open in messaging",
+  "Ajoutez d’abord votre animal à votre espace : son annonce reprendra son nom, sa race, son âge et sa photo.":
+    "First add your animal to your space: its listing will use its name, breed, age and photo.",
+  "Ouvrir le profil de {0}": "Open {0}’s profile",
+  "Renseignez le sexe de votre animal dans son profil avant de le proposer.":
+    "Add your animal’s sex to its profile before listing it.",
+  "Renseignez la race de votre animal dans son profil avant de le proposer.":
+    "Add your animal’s breed to its profile before listing it.",
+  "Un animal stérilisé ne peut pas être proposé pour un projet de saillie.":
+    "A neutered animal cannot be listed for a breeding project.",
+  "Les rencontres concernent les chiens et les chats.":
+    "Meetings are for dogs and cats.",
+  "Indiquez trois éléments au maximum.": "Enter three items at most.",
+  "Renseignez une liste valide.": "Enter a valid list.",
+  "L’annonce de {0} est à jour.": "{0}’s listing is up to date.",
+  "L’annonce de {0} est en ligne.": "{0}’s listing is live.",
+  "L’annonce de {0} a été retirée.": "{0}’s listing has been removed.",
+  "Le nom, la race, l’âge et la photo viennent du profil de votre animal.":
+    "The name, breed, age and photo come from your animal’s profile.",
+  "Votre projet de rencontre": "Your breeding project",
+  "Ex. : nous recherchons un mâle de la même race et souhaitons d’abord échanger entre propriétaires.":
+    "E.g. we are looking for a male of the same breed and would like owners to talk first.",
+  "Son caractère (3 mots au plus, séparés par des virgules)":
+    "Temperament (up to 3 words, separated by commas)",
+  "Ex. : Sociable, Joueur": "E.g. Sociable, Playful",
+  "Une phrase pour le présenter": "One sentence to introduce your animal",
+  "Ses petits bonheurs (3 au plus, un par ligne)":
+    "Favourite things (up to 3, one per line)",
+  "Votre mot aux autres propriétaires": "Your note to other owners",
+  "Votre annonce est visible par les membres connectés. N’y publiez pas votre adresse personnelle.":
+    "Your listing is visible to signed-in members. Do not include your home address.",
+  "Retirer l’annonce": "Remove listing",
+  "Publier l’annonce": "Publish listing",
+  "Annonce introuvable.": "Listing not found.",
+  "Votre propre annonce ne peut pas être ajoutée à vos coups de cœur.":
+    "You cannot add your own listing to your favourites.",
+  "Cette annonce est la vôtre.": "This listing is yours.",
+  // Rencontres : contenus des annonces d’exemple (les annonces réelles restent telles qu’écrites).
+  Sociable: "Sociable",
+  Joueur: "Playful",
+  "Oscar adore les grandes promenades et les moments en famille. Sa propriétaire souhaite échanger autour d’un projet de saillie avec une femelle Golden retriever.":
+    "Oscar loves long walks and family time. His owner would like to talk about a breeding project with a female Golden retriever.",
+  Calme: "Calm",
+  Curieuse: "Curious",
+  "Luna est une chatte curieuse, habituée à une vie calme à la maison. Son propriétaire souhaite prendre le temps de faire connaissance avant tout projet.":
+    "Luna is a curious cat, used to a calm life at home. Her owner would like to take the time to get acquainted before any project.",
+  Douce: "Gentle",
+  "Nala aime les jeux en extérieur et la compagnie. Sa propriétaire recherche un mâle de la même race et privilégie un premier échange entre propriétaires.":
+    "Nala enjoys outdoor games and company. Her owner is looking for a male of the same breed and prefers a first conversation between owners.",
+  Curieux: "Curious",
+  "Milo est un chat joueur et attentif. Son propriétaire est ouvert aux échanges pour préparer un projet de reproduction et discuter des informations de chaque animal.":
+    "Milo is a playful, attentive cat. His owner is open to conversations to prepare a breeding project and discuss each animal’s details.",
+  Dynamique: "Active",
+  Attentif: "Attentive",
+  "Rio aime les sorties en pleine nature et les jeux de recherche. Thomas souhaite rencontrer une propriétaire de Berger australien dans sa région et prendre le temps de discuter du projet.":
+    "Rio loves outings in the countryside and search games. Thomas would like to meet an Australian shepherd owner in his region and take the time to discuss the project.",
+  "Joy partage le quotidien d’une famille active et apprécie les promenades au calme. Émilie aimerait organiser un premier échange avec un propriétaire de la même race.":
+    "Joy shares the daily life of an active family and enjoys quiet walks. Émilie would like to arrange a first conversation with an owner of the same breed.",
+  Affectueux: "Affectionate",
+  "Simba aime observer la maison depuis son arbre à chat et suivre son propriétaire de pièce en pièce. Hugo souhaite échanger avec une famille du nord de la France autour d’un projet de rencontre.":
+    "Simba likes watching the house from his cat tree and following his owner from room to room. Hugo would like to talk with a family in northern France about a meeting project.",
+  "Plume est une chatte posée qui apprécie les moments de jeu et les coins ensoleillés. Léa privilégie une discussion détaillée entre propriétaires avant d’envisager une rencontre.":
+    "Plume is a composed cat who enjoys playtime and sunny spots. Léa prefers a detailed discussion between owners before considering a meeting.",
+  "Charlie ne manque jamais une occasion de découvrir de nouvelles odeurs en promenade. Maxime recherche un échange avec une propriétaire de Beagle à Nantes ou dans les environs.":
+    "Charlie never misses a chance to discover new scents on a walk. Maxime is looking to talk with a Beagle owner in or around Nantes.",
+  Vive: "Lively",
+  "Rosie aime les longues balades et les jeux en famille. Manon souhaite discuter avec un propriétaire attentif et préparer progressivement un éventuel projet de saillie.":
+    "Rosie loves long walks and family games. Manon would like to talk with an attentive owner and gradually prepare a possible breeding project.",
+  Paisible: "Peaceful",
+  Patient: "Patient",
+  "Roméo apprécie une routine tranquille et les jeux courts en soirée. Julien aimerait faire connaissance avec une propriétaire de British shorthair en Île-de-France.":
+    "Roméo enjoys a quiet routine and short evening games. Julien would like to get to know a British shorthair owner in the Paris region.",
+  Indépendante: "Independent",
+  "Mochi alterne entre ses moments de jeu et de longues siestes près de la fenêtre. Sarah souhaite échanger sur les habitudes des animaux et les attentes de chaque propriétaire.":
+    "Mochi alternates between playtime and long naps by the window. Sarah would like to talk about the animals’ habits and each owner’s expectations.",
+  "Atlas adore les promenades au bord de l’eau et les jeux de balle. Antoine recherche une propriétaire de Labrador retriever avec qui discuter d’un projet dans la région bordelaise.":
+    "Atlas loves walks by the water and ball games. Antoine is looking for a Labrador retriever owner to discuss a project in the Bordeaux area.",
+  Affectueuse: "Affectionate",
+  Joueuse: "Playful",
+  "Iris est une compagne de promenade enthousiaste et attentive à sa famille. Chloé souhaite prévoir un premier rendez-vous entre propriétaires avant toute décision.":
+    "Iris is an enthusiastic walking companion, attentive to her family. Chloé would like to plan a first meeting between owners before any decision.",
+  Expressif: "Expressive",
+  "Tao aime participer à la vie de la maison et explorer ses parcours de jeu. Nicolas souhaite prendre contact avec une propriétaire de Siamois dans le sud de la France.":
+    "Tao likes taking part in home life and exploring his play circuits. Nicolas would like to get in touch with a Siamese owner in the south of France.",
+  "Jade recherche volontiers la compagnie et apprécie les jeux interactifs. Inès aimerait discuter des habitudes de chaque animal et préparer sereinement un projet de rencontre.":
+    "Jade readily seeks company and enjoys interactive games. Inès would like to discuss each animal’s habits and calmly prepare a meeting project.",
+  Énergique: "Energetic",
+  "Pixel accompagne son propriétaire en randonnée et aime apprendre de nouveaux jeux. Lucas recherche un premier échange avec une propriétaire de Border collie en Auvergne-Rhône-Alpes.":
+    "Pixel goes hiking with his owner and loves learning new games. Lucas is looking for a first conversation with a Border collie owner in Auvergne-Rhône-Alpes.",
+  "Neige aime les sorties près du lac et les activités avec sa famille. Emma souhaite rencontrer un propriétaire disponible pour discuter du projet et organiser les étapes à leur rythme.":
+    "Neige loves outings by the lake and activities with her family. Emma would like to meet an owner who is available to discuss the project and plan the steps at their own pace.",
+  Doux: "Gentle",
+  "Jasper apprécie les journées tranquilles et la présence de ses propriétaires. Gabriel souhaite échanger avec une famille de l’ouest de la France avant d’envisager une rencontre.":
+    "Jasper enjoys quiet days and the company of his owners. Gabriel would like to talk with a family in western France before considering a meeting.",
+  "Perle aime les petits jeux de recherche et les siestes dans le salon. Alice privilégie une première discussion pour faire connaissance et partager les informations sur les animaux.":
+    "Perle loves little search games and naps in the living room. Alice prefers a first conversation to get acquainted and share information about the animals.",
+  "Une grande balade, un peu de jeu… et beaucoup de tendresse.":
+    "A long walk, a bit of play… and lots of tenderness.",
+  "Toujours partant pour une nouvelle promenade à deux.":
+    "Always up for another walk together.",
+  "Mon petit bonheur ? Partager les aventures du quotidien.":
+    "My little joy? Sharing everyday adventures.",
+  "Un cœur tendre et une belle énergie à partager.":
+    "A tender heart and plenty of energy to share.",
+  "Les balades au grand air": "Walks in the fresh air",
+  "Retrouver ma balle préférée": "Finding my favourite ball",
+  "Les moments en famille": "Family time",
+  "Explorer de nouveaux sentiers": "Exploring new trails",
+  "Apprendre en jouant": "Learning through play",
+  "Une pause au soleil": "A break in the sun",
+  "Les jeux de recherche": "Search games",
+  "Les promenades tranquilles": "Quiet walks",
+  "Me faire gratouiller": "Getting scratches",
+  "Pour moi, une belle rencontre commence par une discussion simple entre propriétaires. Prenons le temps de faire connaissance et de parler de nos animaux.":
+    "For me, a lovely match starts with a simple conversation between owners. Let’s take the time to get to know each other and talk about our animals.",
+  "Un coin au soleil, un peu de curiosité et la vie est belle.":
+    "A spot in the sun, a little curiosity, and life is good.",
+  "J’aime les petits jeux et les grandes siestes tout près de vous.":
+    "I love short games and long naps right beside you.",
+  "Derrière mes airs tranquilles, une vraie âme de curieux.":
+    "Behind my quiet ways, a truly curious soul.",
+  "La douceur du quotidien, avec une petite touche d’espièglerie.":
+    "Everyday gentleness, with a little touch of mischief.",
+  "Observer depuis la fenêtre": "Watching from the window",
+  "Chasser mon plumeau": "Chasing my feather wand",
+  "Une sieste au soleil": "A nap in the sun",
+  "Explorer mes cachettes": "Exploring my hiding places",
+  "Les petits jeux du soir": "Short evening games",
+  "Rester près de ma famille": "Staying close to my family",
+  "Prendre de la hauteur": "Climbing up high",
+  "Les moments au calme": "Quiet moments",
+  "Suivre les rayons du soleil": "Following the sunbeams",
+  "J’aimerais échanger avec quelqu’un qui prend le temps de connaître mon animal. Parlons de leur quotidien et de ce que nous imaginons pour cette rencontre.":
+    "I would like to talk with someone who takes the time to get to know my animal. Let’s talk about their daily lives and what we imagine for this meeting.",
+  Européen: "European shorthair",
+  "Berger australien": "Australian shepherd",
+  Siamois: "Siamese",
+  // Abonnement, offre à l’inscription, codes promo reçus et gestion des annonces.
+  "Mon abonnement": "My subscription",
+  "Votre offre actuelle et les niveaux supérieurs, sans perdre vos services.":
+    "Your current plan and the higher levels, without losing your services.",
+  "Abonnement mensuel": "Monthly subscription",
+  "Rencontres est inclus dans Anivaya+ et Famille.":
+    "Meetings is included in Anivaya+ and Family.",
+  "Code promo": "Promo code",
+  "Code {0} : −{1} %. Puis {2} par mois tant que cet abonnement est actif.":
+    "Code {0}: −{1}%. Then {2} per month for as long as this subscription is active.",
+  "De belles rencontres, avec votre offre payante.":
+    "Great meetings, with your paid plan.",
+  "Découvrez les profils, enregistrez vos coups de cœur et échangez avec leurs propriétaires. Cette fonctionnalité est réservée aux abonnements Anivaya+ et Famille.":
+    "Browse profiles, save your favourites and chat with their owners. This feature is reserved for the Anivaya+ and Family subscriptions.",
+  "Activer cette offre": "Activate this plan",
+  "Comparer les offres": "Compare the plans",
+  "Un code promo pour vous": "A promo code for you",
+  "{0} : −{1} % à chaque renouvellement. Une utilisation par utilisateur.":
+    "{0}: −{1}% at each renewal. One use per user.",
+  "Voir les offres": "See the plans",
+  "Mes annonces de rencontre": "My meeting listings",
+  "Gestion des annonces": "Listing management",
+  "Mes annonces": "My listings",
+  "Proposer un animal": "Offer a pet",
+  "Retrouvez vos annonces en ligne, modifiez-les ou retirez-les.":
+    "Find your online listings, edit them or remove them.",
+  "Choisissez votre animal, présentez-le, puis publiez son annonce.":
+    "Choose your pet, introduce it, then publish its listing.",
+  "Vous n’avez pas encore d’annonce en ligne.":
+    "You do not have an online listing yet.",
+  "Tous vos animaux disposent déjà d’une annonce. Retrouvez-les dans Mes annonces.":
+    "All your pets already have a listing. Find them in My listings.",
+  "En ligne": "Online",
+  "Prêt à présenter": "Ready to introduce",
+  "Annonce en ligne": "Listing online",
+  "Nouvelle annonce": "New listing",
+  Aperçu: "Preview",
+  "Ville à renseigner": "City to fill in",
+  "Notre projet de rencontre": "Our meeting project",
+  "Présentez votre projet de rencontre.": "Describe your meeting project.",
+  "Ses petits bonheurs": "Its little joys",
+  "Le mot de son propriétaire": "A word from its owner",
+  "Votre projet": "Your project",
+  "La ville et la présentation du projet sont nécessaires. Les autres informations sont facultatives.":
+    "The city and the project description are required. The other details are optional.",
+  "Ce qui le rend unique": "What makes it unique",
+  "Votre annonce est visible par les membres disposant d’une offre payante. N’y publiez pas votre adresse personnelle.":
+    "Your listing is visible to members with a paid plan. Do not publish your home address in it.",
+  "Retirer l’annonce de {0} ? Vous pourrez la publier à nouveau.":
+    "Remove {0}’s listing? You can publish it again.",
+  "Conserver l’annonce": "Keep the listing",
 };

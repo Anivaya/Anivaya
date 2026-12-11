@@ -637,13 +637,14 @@
 }
 .password-change .password-toggle {
   position: absolute;
-  top: 50%;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
   right: 4px;
   width: 39px;
   height: 39px;
   display: grid;
   place-items: center;
-  transform: translateY(-50%);
   background: transparent;
   border: 0;
   border-radius: 6px;

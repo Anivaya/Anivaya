@@ -27,9 +27,10 @@ import { directoryRepository } from "./directory.ts";
 import { previewProfessionals } from "./preview-professionals.ts";
 import { profileRepository } from "./profile.ts";
 import type { Household } from "./admin-analytics.ts";
+import type { MeetingService } from "./meetings.ts";
 import { sampleOrigin, seedSamples } from "./admin-samples.ts";
 import { emptyStateMode } from "../database/empty-state.ts";
-import { appUrl, mailDelivers, sendMail } from "./mail.ts";
+import { appUrl, sendMail } from "./mail.ts";
 import { compactDemoRecordAllows } from "./compact-demo.ts";
 
 interface Row {
@@ -119,6 +120,8 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
   if (!db.prepare("PRAGMA table_info(admin_invitations)").all<{ name: string }>().some(c => c.name === "token_hash"))
     db.exec("ALTER TABLE admin_invitations ADD COLUMN token_hash TEXT");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS admin_invitation_token ON admin_invitations(token_hash)");
+  /** Services branchés après coup : les annonces de rencontre signalées se modèrent ici. */
+  const hooks: { meetings?: Pick<MeetingService, "listing" | "withdraw"> } = {};
   function role(account: Account): AdminRole {
     const member = db
       .prepare(
@@ -201,7 +204,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         expiresAt: i.expiresAt,
         invitation: true,
         accountExists: Boolean(i.accountExists),
-        note: `Invité par ${i.invitedBy}. ${mailDelivers() ? "Un e-mail d’invitation a été envoyé à cette adresse." : "Aucun e-mail n’est envoyé : le lien d’invitation est transmis directement par l’administration."}`,
+        note: `Invité par ${i.invitedBy}. L’invitation reste en attente de confirmation.`,
       }));
   }
   function securityRows(): AdminRecord[] {
@@ -1269,6 +1272,8 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         row.choices = [
           "Classé sans suite",
           "Signalement confirmé",
+          // Annonce de rencontre encore en ligne : la modération peut la retirer.
+          ...(row.listing && hooks.meetings?.listing(row.listing) ? ["Annonce retirée"] : []),
           ...(target ? [target.visibility === "Masqué" ? "Profil rétabli" : "Profil masqué"] : []),
         ];
         row.sanctionable = !!target && target.status !== "Supprimé";
@@ -1420,7 +1425,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         : 0,
     };
   }
-  function create(account: Account, kind: AdminResource, data: Input) {
+  async function create(account: Account, kind: AdminResource, data: Input) {
     const current = authorize(account, kind);
     seed();
     if (
@@ -1431,7 +1436,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         403,
         "Cette création est réservée à l’administration.",
       );
-    return transaction(db, () => {
+    const created = transaction(db, () => {
       let row: AdminRecord;
       if (kind === "team") {
         const email = emailAddress(data.email),
@@ -1448,7 +1453,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
           "INSERT INTO admin_invitations(id,email,role,invited_by,created_at,expires_at) VALUES (?,?,?,?,?,?)",
         ).run(id, email, memberRole, account.email, now(), new Date(Date.now() + INVITATION_DAYS * 86400000).toISOString());
         log(account, kind, id, "Invitation : " + email, memberRole);
-        const invitationLink = inviteByMail(email, memberRole, account.email);
+        const invitationLink = prepareInvitation(email);
         row = invitationRows().find((r) => r.id === id)!;
         return invitationLink ? { ...row, invitationLink } : row;
       } else if (kind === "library") {
@@ -1489,8 +1494,9 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
       log(account, kind, row.id, "Création : " + row.name, "");
       return row;
     });
+    return deliverInvitation(created, account.email);
   }
-  function act(account: Account, kind: AdminResource, id: string, data: Input) {
+  async function act(account: Account, kind: AdminResource, id: string, data: Input) {
     const current = authorize(account, kind),
       action = text(data.action, "action", 50);
     seed();
@@ -1505,7 +1511,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         action === "review");
     if (!allowed)
       throw new ApiError(403, "Votre rôle ne permet pas cette action.");
-    return transaction(db, () => {
+    const updated = transaction(db, () => {
       if (kind === "alerts") {
         if (action === "read-all") {
           for (const row of alertRows(account))
@@ -1590,11 +1596,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
           "Invitation prolongée : " + invitation.email,
           note,
         );
-        const invitationLink = inviteByMail(
-          invitation.email ?? "",
-          invitation.role ?? "membre",
-          account.email,
-        );
+        const invitationLink = prepareInvitation(invitation.email!);
         const renewed = invitationRows().find((r) => r.id === id);
         return renewed && invitationLink ? { ...renewed, invitationLink } : renewed;
       }
@@ -2000,6 +2002,24 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
               row.target!,
               row.status === "Profil masqué" ? "Masqué" : "Visible",
             );
+          if (row.status === "Annonce retirée") {
+            const listing = hooks.meetings?.listing(row.listing!);
+            hooks.meetings?.withdraw(row.listing!);
+            // Le propriétaire apprend le retrait dans son espace (sans effet pour une annonce d’exemple).
+            if (listing)
+              auth.notify(
+                listing.owner,
+                {
+                  id: "meeting-withdrawn-" + listing.id,
+                  title: `L’annonce de ${listing.name} a été retirée`,
+                  text: "L’équipe de modération l’a retirée à la suite d’un signalement. Vous pouvez publier une annonce corrigée.",
+                  href: "#rencontres",
+                  action: "Ouvrir Rencontres",
+                  date: now(),
+                },
+                "account",
+              );
+          }
           // Sanction du compte signalé, réservée aux décisions qui ne classent pas le dossier.
           const sanction = data.accountAction
             ? pick(data.accountAction, ACCOUNT_ACTIONS, "accountAction")
@@ -2134,6 +2154,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
         });
       return saved;
     });
+    return updated ? deliverInvitation(updated, account.email) : undefined;
   }
   function publications(account?: Account | null) {
     seed();
@@ -2206,20 +2227,26 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
    * Seule l’empreinte du jeton est conservée ; prolonger une invitation invalide l’ancien lien.
    * Sans envoi réel d’e-mail, le lien est rendu une seule fois à l’administrateur qui invite.
    */
-  function inviteByMail(email: string, role: string, invitedBy: string): string | undefined {
+  function prepareInvitation(email: string): string {
     const token = randomBytes(32).toString("hex");
     db.prepare("UPDATE admin_invitations SET token_hash=? WHERE email=?")
       .run(createHash("sha256").update(token).digest("hex"), email);
-    const url = appUrl() + "/#invitation/" + token;
-    void sendMail({
-      to: email,
+    return appUrl() + "/#invitation/" + token;
+  }
+  /** Send only after the transaction commits; retain a manual link on failure. */
+  async function deliverInvitation(row: AdminRecord, invitedBy: string): Promise<AdminRecord> {
+    if (!row.invitationLink) return row;
+    const delivery = await sendMail({
+      to: row.email!,
       subject: "Invitation à rejoindre l’équipe Anivaya",
-      text: invitedBy + " vous invite en tant que " + role + ". Connectez-vous avec cette adresse, puis confirmez l’invitation avec ce lien personnel. Il expire dans " + INVITATION_DAYS + " jours et ne fonctionne qu’une fois.",
-      action: { label: "Confirmer l’invitation", url },
+      text: invitedBy + " vous invite en tant que " + row.role + ". Ouvrez ce lien personnel pour créer votre mot de passe ou vous connecter avec votre compte existant, puis confirmer l’invitation. Il expire dans " + INVITATION_DAYS + " jours et ne fonctionne qu’une fois.",
+      action: { label: "Confirmer l’invitation", url: row.invitationLink },
     });
-    // Sans envoi réel (désactivé, ou boîte locale en développement), l’administrateur
-    // reçoit le lien pour le transmettre lui-même.
-    return mailDelivers() ? undefined : url;
+    if (delivery === "sent") {
+      const { invitationLink: _link, ...result } = row;
+      return { ...result, note: "Le service de messagerie a accepté l’e-mail d’invitation." };
+    }
+    return { ...row, note: "L’e-mail n’a pas été envoyé. Le lien doit être transmis directement à la personne invitée." };
   }
   function createReport(
     reporter: Account | null | undefined,
@@ -2258,7 +2285,36 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
     }>(...(id ? [id] : []));
     for (const report of reports) {
       const message = report.type === "message";
-      const data: Partial<AdminRecord> = {
+      const listing =
+        report.type === "meeting"
+          ? hooks.meetings?.listing(report.target)
+          : undefined;
+      // Annonce déjà retirée par son propriétaire : plus rien à modérer.
+      if (report.type === "meeting" && !listing) continue;
+      const data: Partial<AdminRecord> = listing ? {
+        name: `Annonce signalée · ${listing.name} (${listing.ownerName})`,
+        kind: "Annonce de rencontre",
+        targetType: "users",
+        target: listing.owner,
+        listing: listing.id,
+        account: report.reporter,
+        email: report.email || "",
+        // Le contenu est recopié : il reste lisible si l’annonce change ou disparaît.
+        message: [
+          `Motif : ${report.reason}`,
+          `Annonce : ${[listing.name, listing.species, listing.breed, listing.sex, listing.city].join(" · ")}`,
+          `Propriétaire : ${listing.ownerName}${listing.example ? " (annonce d’exemple)" : ""}`,
+          "",
+          listing.description,
+          ...(listing.intro ? [`Envie de rencontre : ${listing.intro}`] : []),
+          ...(listing.traits.length ? [`Caractère : ${listing.traits.join(", ")}`] : []),
+          ...(listing.loves.length ? [`Petits bonheurs : ${listing.loves.join(", ")}`] : []),
+          ...(listing.note ? [`Mot du propriétaire : ${listing.note}`] : []),
+        ].join("\n"),
+        priority: "Normale",
+        reference: "DEC-" + report.id.slice(0, 12).toUpperCase(),
+        history: [],
+      } : {
         name: `${message ? "Message signalé" : "Membre signalé"} · ${report.personName || report.target}`,
         kind: message ? "Message" : "Profil public",
         targetType: "users",
@@ -2523,6 +2579,7 @@ export function adminService(db: Database, auth: Authentication, empty = emptySt
     });
   }
   return {
+    hooks,
     role,
     authorize,
     resource,

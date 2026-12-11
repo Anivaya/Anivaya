@@ -1,11 +1,26 @@
-import { PublicAvailability, useLoadPublicSettings, usePublicAvailability } from "./shared/publicAvailability.ts";
+import {
+  PublicAvailability,
+  useLoadPublicSettings,
+  usePublicAvailability,
+} from "./shared/publicAvailability.ts";
+import Offers from "./pages/offers/Offers.tsx";
+import {
+  AccountFeatures,
+  FreeOnlyToggle,
+} from "./pages/offers/FeatureVisibility.tsx";
+import { PaidMeetings } from "./pages/offers/OfferFields.tsx";
+import { useSubscription } from "./pages/offers/useOffers.ts";
 import TestingNotice from "./shared/layout/TestingNotice.tsx";
 import { useText } from "./shared/i18n/HomeLocale.tsx";
 import type { ComponentType, Dispatch, SetStateAction } from "react";
 import { HomeLocale } from "./shared/i18n/HomeLocale.tsx";
 import { useTranslations } from "./shared/i18n/useTranslations.ts";
 import { translationScope } from "../../shared/translations.ts";
-import { legalPage, publicSection, publicView } from "../../shared/public-routes.ts";
+import {
+  legalPage,
+  publicSection,
+  publicView,
+} from "../../shared/public-routes.ts";
 import { AdminViewContext } from "./shared/layout/AdminViewContext.ts";
 import PublicFooter from "./shared/layout/PublicFooter.tsx";
 import {
@@ -31,6 +46,7 @@ import type {
 } from "./shared/types.ts";
 import { errorMessage } from "./shared/types.ts";
 import { api } from "./shared/services/api.ts";
+import { applyAccountPreferences } from "./shared/accountPreferences.ts";
 import { useDashboard } from "./shared/hooks.ts";
 import Sidebar, { AccountMenu, SIDEBAR_ID } from "./shared/layout/Sidebar.tsx";
 import { isTabNavigation } from "./shared/layout/tabNavigation.ts";
@@ -46,6 +62,11 @@ import ProfilePage from "./pages/profile/ProfilePage.tsx";
 import DirectoryPage from "./pages/directory/DirectoryPage.tsx";
 import NotificationsPage from "./pages/notifications/NotificationsPage.tsx";
 import CommunitiesPage from "./pages/communities/CommunitiesPage.tsx";
+import MeetingsPage from "./pages/meetings/MeetingsPage.tsx";
+import {
+  meetingRoute,
+  parseMeetingFilters,
+} from "./pages/meetings/profiles.ts";
 import ContactPage, {
   PublicContactPage,
 } from "./pages/contact/ContactPage.tsx";
@@ -81,6 +102,8 @@ const workspacePages: Record<
 > = {
   espace: { title: "Vue d’ensemble", Page: DashboardPage },
   animaux: { title: "Mes animaux", Page: AnimalsPage },
+  rencontres: { title: "Rencontres" },
+  abonnement: { title: "Mon abonnement" },
   rappels: { title: "Mes rappels", Page: RemindersPage },
   documents: { title: "Mes documents", Page: DocumentsPage },
   partage: { title: "Partage", Page: SharingPage },
@@ -134,7 +157,9 @@ export default function App() {
   );
 }
 function Redirect({ to }: { to: string }) {
-  useEffect(() => { window.location.replace(to); }, [to]);
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
   return null;
 }
 
@@ -146,8 +171,18 @@ function AppContent({
   setUser: Dispatch<SetStateAction<AuthUser | null>>;
 }) {
   const tr = useText();
-  const { legal, emailFormsAvailable, loading: settingsLoading } = usePublicAvailability();
+  const {
+    legal,
+    emailFormsAvailable,
+    loading: settingsLoading,
+  } = usePublicAvailability();
   const sessionVersion = useRef(0);
+  // Langue et « Gratuit uniquement » : repris du profil à chaque changement de compte.
+  const accountId = user?.id;
+  useEffect(() => {
+    applyAccountPreferences(user);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- relu au changement de compte seulement
+  }, [accountId]);
   const [route, setRoute] = useState(
     () => window.location.hash.slice(1) || "accueil",
   );
@@ -198,14 +233,29 @@ function AppContent({
       ? "informations"
       : requestedPage;
   const homeSection = publicSection(`#${route}`);
+  // Critères d’une recherche de rencontre, conservés pendant la connexion :
+  // #connexion/rencontres/?… depuis l’accueil, ou #rencontres/?… ouvert sans session.
+  const meetingSearch =
+    page === "rencontres"
+      ? params.join("/").replace(/^\?/, "")
+      : (page === "connexion" || page === "inscription") &&
+          params[0] === "rencontres"
+        ? params.slice(1).join("/").replace(/^\?/, "")
+        : undefined;
   const authenticated = (value: AuthUser) => {
     sessionVersion.current++;
     setLoading(false);
     setUser(value);
     setError("");
     // Un membre de l’équipe arrive sur son tableau de bord d’administration.
-    const destination = params[0] === "invitation" && /^[a-f0-9]{64}$/.test(params[1] || "")
-      ? `invitation/${params[1]}` : value.adminRole ? "admin/dashboard" : "espace";
+    const destination =
+      params[0] === "invitation" && /^[a-f0-9]{64}$/.test(params[1] || "")
+        ? `invitation/${params[1]}`
+        : value.adminRole
+          ? "admin/dashboard"
+          : meetingSearch !== undefined
+            ? meetingRoute(parseMeetingFilters(meetingSearch))
+            : "espace";
     window.location.assign(`#${destination}`);
   };
   const logout = async () => {
@@ -222,20 +272,42 @@ function AppContent({
     window.location.hash = "accueil";
   };
   if (homeSection && legalPage(homeSection) && !legal) {
-    return settingsLoading
-      ? <div className="session-screen" role="status">{tr("Chargement…")}</div>
-      : <Redirect key={route} to="#accueil" />;
+    return settingsLoading ? (
+      <div className="session-screen" role="status">
+        {tr("Chargement…")}
+      </div>
+    ) : (
+      <Redirect key={route} to="#accueil" />
+    );
   }
-  const needsEmail = page === "mot-de-passe" || page === "reinitialisation" ||
-    (page === "desinscription" && !params[0]) || (page === "contact" && params[0] !== "recours");
+  const needsEmail =
+    page === "mot-de-passe" ||
+    page === "reinitialisation" ||
+    (page === "desinscription" && !params[0]) ||
+    (page === "contact" && params[0] !== "recours");
   if (settingsLoading && needsEmail)
-    return <div className="session-screen" role="status">{tr("Chargement…")}</div>;
+    return (
+      <div className="session-screen" role="status">
+        {tr("Chargement…")}
+      </div>
+    );
   if (!settingsLoading && !emailFormsAvailable) {
-    if (homeSection && ["inscription", "pro-inscription", "clinique-inscription", "entreprise-contact"].includes(homeSection))
+    if (
+      homeSection &&
+      [
+        "inscription",
+        "pro-inscription",
+        "clinique-inscription",
+        "entreprise-contact",
+      ].includes(homeSection)
+    )
       return <Redirect key={route} to={"#" + publicView(homeSection)} />;
-    if (page === "contact" && params[0] !== "recours") return <Redirect key={route} to="#informations" />;
-    if (page === "mot-de-passe" || page === "reinitialisation") return <Redirect key={route} to="#connexion" />;
-    if (page === "desinscription" && !params[0]) return <Redirect key={route} to="#accueil" />;
+    if (page === "contact" && params[0] !== "recours")
+      return <Redirect key={route} to="#informations" />;
+    if (page === "mot-de-passe" || page === "reinitialisation")
+      return <Redirect key={route} to="#connexion" />;
+    if (page === "desinscription" && !params[0])
+      return <Redirect key={route} to="#accueil" />;
   }
   if (homeSection === "bientot") return <Redirect key={route} to="#accueil" />;
   if (page === "urgence")
@@ -262,16 +334,27 @@ function AppContent({
         key={`${route}-${user?.id ?? ""}`}
         token={page === "mot-de-passe" ? (params[0] ?? "") : undefined}
         email={user?.profile.email}
-        invitationToken={page === "reinitialisation"
-          ? (params[0] === "invitation" ? params[1] : undefined)
-          : (params[1] === "invitation" ? params[2] : undefined)}
+        invitationToken={
+          page === "reinitialisation"
+            ? params[0] === "invitation"
+              ? params[1]
+              : undefined
+            : params[1] === "invitation"
+              ? params[2]
+              : undefined
+        }
       />
     );
   if (page === "connexion" || page === "inscription")
     return (
       <AuthPage
         register={page === "inscription"}
-        invitationToken={params[0] === "invitation" && /^[a-f0-9]{64}$/.test(params[1] || "") ? params[1] : undefined}
+        invitationToken={
+          params[0] === "invitation" && /^[a-f0-9]{64}$/.test(params[1] || "")
+            ? params[1]
+            : undefined
+        }
+        meetingSearch={meetingSearch}
         onAuthenticated={authenticated}
       />
     );
@@ -291,12 +374,24 @@ function AppContent({
       </div>
     );
   if (page === "invitation")
-    return <InvitationPage key={route} token={params[0] || ""} user={user} onAccepted={authenticated} onLogout={logout} />;
+    return (
+      <InvitationPage
+        key={route}
+        token={params[0] || ""}
+        user={user}
+        onAccepted={authenticated}
+        onLogout={logout}
+      />
+    );
   if (!user)
     return page === "contact" || page === "informations" ? (
       <PublicContactPage section={page} tab={params[0]} />
     ) : (
-      <AuthPage register={false} onAuthenticated={authenticated} />
+      <AuthPage
+        register={false}
+        meetingSearch={meetingSearch}
+        onAuthenticated={authenticated}
+      />
     );
   if (page === "admin")
     return (
@@ -317,6 +412,7 @@ function AppContent({
       params={params}
       onLogout={logout}
       onProfileChanged={async (profile) => setUser({ ...user, profile })}
+      onUserChanged={setUser}
       onAccountDeleted={accountDeleted}
     />
   );
@@ -328,6 +424,7 @@ function Workspace({
   params,
   onLogout,
   onProfileChanged,
+  onUserChanged,
   onAccountDeleted,
 }: {
   user: AuthUser;
@@ -335,6 +432,8 @@ function Workspace({
   params: string[];
   onLogout: () => Promise<void>;
   onProfileChanged: (profile: Profile) => Promise<void>;
+  /** Après un changement d’offre : la session relue remplace le compte affiché. */
+  onUserChanged: (user: AuthUser) => void;
   onAccountDeleted: () => void;
 }) {
   const tr = useText();
@@ -344,10 +443,19 @@ function Workspace({
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const { data, loading, error, reload } = useDashboard();
+  const { subscription, refresh: refreshSubscription } =
+    useSubscription(reload);
+  const planChanged = useCallback(async () => {
+    const value = await api.session();
+    if (value) onUserChanged(value);
+    await Promise.all([refreshSubscription(), reload().catch(() => {})]);
+  }, [onUserChanged, refreshSubscription, reload]);
   useEffect(() => {
     const focusContent = () => {
       if (!isTabNavigation())
-        document.getElementById("dashboard-content")?.focus({ preventScroll: true });
+        document
+          .getElementById("dashboard-content")
+          ?.focus({ preventScroll: true });
     };
     window.addEventListener("hashchange", focusContent);
     return () => window.removeEventListener("hashchange", focusContent);
@@ -411,6 +519,7 @@ function Workspace({
         className={`workspace ${page !== "espace" ? "section-mode" : ""} ${page === "documents" ? "documents-mode" : ""}`}
       >
         <Sidebar
+          user={user}
           page={page}
           profile={user.profile}
           onLogout={onLogout}
@@ -432,6 +541,7 @@ function Workspace({
             </button>
             <strong className="top-title">{tr("Mon espace")}</strong>
             <small>/ {tr(title)}</small>
+            <FreeOnlyToggle user={user} />
             <a
               href="#notifications"
               className="notification-bell"
@@ -490,6 +600,8 @@ function Workspace({
                 profile={user.profile}
                 demo={user.demo}
                 initialTab={params[0]}
+                subscription={subscription}
+                onSubscriptionChanged={planChanged}
                 onDeleted={onAccountDeleted}
                 onSaved={async (profile) => {
                   await onProfileChanged(profile);
@@ -497,7 +609,45 @@ function Workspace({
                 }}
               />
             )}
+            {page === "espace" && data && (
+              <AccountFeatures
+                user={user}
+                subscription={subscription}
+                onChanged={planChanged}
+              />
+            )}
+            {page === "abonnement" && (
+              <div className="subscription-page">
+                <div className="welcome">
+                  <div>
+                    <h1>{tr("Mon abonnement")}</h1>
+                    <p>
+                      {tr(
+                        "Votre offre actuelle et les niveaux supérieurs, sans perdre vos services.",
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <Offers
+                  user={user}
+                  subscription={subscription}
+                  onChanged={planChanged}
+                />
+              </div>
+            )}
             {page === "communautes" && <CommunitiesPage params={params} />}
+            {page === "rencontres" && (
+              <PaidMeetings
+                user={user}
+                subscription={subscription}
+                onChanged={planChanged}
+              >
+                <MeetingsPage
+                  search={params.join("/").replace(/^\?/, "")}
+                  animals={data?.animals ?? []}
+                />
+              </PaidMeetings>
+            )}
             {(page === "contact" || page === "informations") && (
               <ContactPage
                 key={page + (params[0] ?? "")}

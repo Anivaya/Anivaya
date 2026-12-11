@@ -145,7 +145,7 @@ test("Preview demos: four logins, isolated admins, clean registrations and resta
       }
       assert.equal(db.prepare("SELECT count(*) AS n FROM admin_records WHERE resource='announcements'").get()!.n, 0);
       assert.deepEqual(demo.prepare("SELECT id FROM accounts ORDER BY id").all().map(a => a.id),
-        ["demo", "demo-admin", "sample-01", "sample-02", "sample-06"]);
+        ["demo", "demo-admin", "demo-family", "demo-free", "sample-01", "sample-02", "sample-06"]);
       assert.equal((await request("/auth/login", "POST", { email: "test2@gmail.com", password: DEMO_PASSWORD })).status, 401);
       assert.equal((await request("/auth/login", "POST", { email: "test3@gmail.com", password: DEMO_PASSWORD })).status, 401);
       if (restart) {

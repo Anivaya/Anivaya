@@ -109,6 +109,14 @@ test("names matching interface keys are preserved in greetings, document actions
   );
   assert.equal(
     notificationText(
+      { category: "account", title: "L’annonce de Partage a été retirée", text: "" },
+      "title",
+      tr,
+    ),
+    "Partage’s listing has been removed",
+  );
+  assert.equal(
+    notificationText(
       {
         category: "shares",
         title: "Partage vous partage « Documents »",

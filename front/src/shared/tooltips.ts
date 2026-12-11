@@ -71,7 +71,8 @@ export function startTooltips() {
     tip.style.left = "0px";
     tip.style.top = "0px";
     const box = tip.getBoundingClientRect();
-    const width = window.innerWidth, height = window.innerHeight;
+    const width = window.innerWidth,
+      height = window.innerHeight;
     let top = rect.top - box.height - GAP;
     if (top < MARGIN) {
       top = rect.bottom + GAP;
@@ -79,7 +80,10 @@ export function startTooltips() {
     }
     top = Math.min(top, height - box.height - MARGIN);
     const center = rect.left + rect.width / 2;
-    const left = Math.max(MARGIN, Math.min(center - box.width / 2, width - box.width - MARGIN));
+    const left = Math.max(
+      MARGIN,
+      Math.min(center - box.width / 2, width - box.width - MARGIN),
+    );
     // Avec le zoom des grands écrans, les positions CSS sont multipliées par ce facteur.
     tip.style.left = left / z + "px";
     tip.style.top = top / z + "px";
@@ -118,8 +122,11 @@ export function startTooltips() {
   }
 
   function candidate(node: EventTarget | null) {
-    const element = node instanceof Element ? node.closest<HTMLElement>(TARGET) : null;
-    return element && !element.closest("[data-no-tooltip]") && iconOnly(element) ? element : null;
+    const element =
+      node instanceof Element ? node.closest<HTMLElement>(TARGET) : null;
+    return element && !element.closest("[data-no-tooltip]") && iconOnly(element)
+      ? element
+      : null;
   }
 
   const onOver = (event: PointerEvent) => {
@@ -133,7 +140,12 @@ export function startTooltips() {
   const onOut = (event: PointerEvent) => {
     const next = candidate(event.relatedTarget);
     if (next && next === current) return;
-    if (current && event.relatedTarget instanceof Node && current.contains(event.relatedTarget)) return;
+    if (
+      current &&
+      event.relatedTarget instanceof Node &&
+      current.contains(event.relatedTarget)
+    )
+      return;
     hide();
   };
   const onFocus = (event: FocusEvent) => {

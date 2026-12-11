@@ -26,6 +26,8 @@ export function exportAccount(
     directory: ReturnType<typeof directoryRepository>;
     /** Communautés du compte connecté, si l’authentification est active. */
     socialExport?: () => unknown;
+    /** Annonces de rencontre et coups de cœur du compte. */
+    meetingsExport?: () => unknown;
   },
   value: string | null,
 ) {
@@ -61,6 +63,8 @@ export function exportAccount(
     data.bookings = sources.directory.all().bookings;
   if (categories.includes("social"))
     data.social = sources.socialExport?.() ?? null;
+  if (categories.includes("social") && sources.meetingsExport)
+    data.meetings = sources.meetingsExport();
   return {
     format: "anivaya-export",
     version: 1,

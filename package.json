@@ -10,6 +10,8 @@
     "build:vercel": "npm run build && node scripts/vercel-output.ts",
     "test:cloud": "node scripts/test-cloud.ts",
     "test:production": "node scripts/production-smoke.ts",
+    "mail:check": "node scripts/mail.ts --check",
+    "mail:test": "node scripts/mail.ts",
     "admin:grant": "node scripts/admin.ts",
     "dev": "node scripts/dev.ts",
     "dev:empty": "node scripts/dev.ts --empty",

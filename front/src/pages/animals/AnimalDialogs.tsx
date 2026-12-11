@@ -321,7 +321,7 @@ export function RecordAction({ kind, item, ...props }: DialogProps) {
               })
             }
           >
-            {busy ? tr("Suppression…") : tr("Confirmer la suppression")}
+            {busy ? tr("Suppression…") : tr("Supprimer")}
           </button>
         </div>
       </>

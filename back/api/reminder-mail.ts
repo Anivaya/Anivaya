@@ -2,6 +2,7 @@ import type { Authentication } from "./auth.ts";
 import { profileRepository } from "./profile.ts";
 import { localToday } from "./validation.ts";
 import { appUrl, sendMail } from "./mail.ts";
+import { emailFormsAvailable } from "./preview.ts";
 
 /** Délai de prévenance choisi sur le rappel, en jours avant l’échéance. */
 const noticeDays: Record<string, number> = {
@@ -29,6 +30,9 @@ export function sendDueReminders(auth: Authentication): Promise<void> {
   return job;
 }
 async function deliverDueReminders(auth: Authentication) {
+  // La notification dans l’espace ne dépend pas de l’e-mail : sans messagerie configurée,
+  // elle est tout de même déposée (une seule fois, son identifiant est stable).
+  const mail = emailFormsAvailable();
   const today = localToday();
   for (const account of auth.accounts()) {
     const ws = auth.workspace(account);
@@ -61,6 +65,7 @@ async function deliverDueReminders(auth: Authentication) {
         "Voir les rappels",
         new Date().toISOString(),
       );
+      if (!mail) continue;
       const delivery = await sendMail({
         idempotencyKey: `reminder/${account.id}/${reminder.id}/${reminder.date}`,
         to: account.email,

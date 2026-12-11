@@ -19,11 +19,11 @@ import {
 } from "./social.ts";
 
 type KindFilter = "all" | "community" | "event" | "private";
-const kindFilters: [KindFilter, string][] = [
-  ["all", "Tous"],
-  ["community", "Communautés"],
-  ["event", "Événements"],
-  ["private", "Privé"],
+const kindFilters: [KindFilter, string, string][] = [
+  ["all", "Tous", "chat"],
+  ["community", "Communautés", "people"],
+  ["event", "Événements", "calendar"],
+  ["private", "Privé", "lock"],
 ];
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const lastAt = (thread: { messages: { at: string }[] }) =>
@@ -68,14 +68,17 @@ export default function Messaging({
             role="group"
             aria-label={tr("Type de discussion")}
           >
-            {kindFilters.map(([key, label]) => (
+            {kindFilters.map(([key, label, icon]) => (
               <button
                 key={key}
                 type="button"
+                className={`social-icon ${kind === key ? "active" : ""}`}
+                aria-label={tr(label)}
+                title={tr(label)}
                 aria-pressed={kind === key}
                 onClick={() => setKind(key)}
               >
-                {tr(label)}
+                <Icon name={icon} />
               </button>
             ))}
           </div>
@@ -87,27 +90,33 @@ export default function Messaging({
               >
                 {(
                   [
-                    ["direct", "Discussion privée"],
-                    ["private", "Groupe privé"],
+                    ["direct", "Discussion privée", "user"],
+                    ["private", "Groupe privé", "group"],
                   ] as const
-                ).map(([key, label]) => (
+                ).map(([key, label, icon]) => (
                   <button
                     key={key}
                     type="button"
+                    className={`social-icon ${privateKind === key ? "active" : ""}`}
+                    aria-label={tr(label)}
+                    title={tr(label)}
                     aria-pressed={privateKind === key}
                     onClick={() =>
                       setPrivateKind(privateKind === key ? "" : key)
                     }
                   >
-                    {tr(label)}
+                    <Icon name={icon} />
                   </button>
                 ))}
                 <button
                   type="button"
+                  className={`social-icon ${unreadOnly ? "active" : ""}`}
+                  aria-label={tr("Non lues")}
+                  title={tr("Non lues")}
                   aria-pressed={unreadOnly}
                   onClick={() => setUnreadOnly(!unreadOnly)}
                 >
-                  {tr("Non lues")}
+                  <Icon name="bell" />
                 </button>
               </div>
               <div className="conversation-shortcuts">

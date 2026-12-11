@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
 const shapes: Record<string, { viewBox: string; body: ReactNode }> = {
+  pause: { viewBox: "0 0 24 24", body: <path d="M8 5v14M16 5v14" /> },
+  gift: {
+    viewBox: "0 0 24 24",
+    body: (
+      <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S10.5 3 7.5 3a2.5 2.5 0 0 0 0 5zM12 8s1.5-5 4.5-5a2.5 2.5 0 0 1 0 5z" />
+    ),
+  },
   globe: {
     viewBox: "0 0 24 24",
     body: (
@@ -226,6 +233,17 @@ const shapes: Record<string, { viewBox: string; body: ReactNode }> = {
       <>
         <circle cx="9" cy="8" r="3.5" />
         <path d="M2 20a7 7 0 0 1 12.5-4.3M19 13v7M15.5 16.5h7" />
+      </>
+    ),
+  },
+  group: {
+    viewBox: "0 0 24 24",
+    body: (
+      <>
+        <circle cx="12" cy="8" r="3.2" />
+        <circle cx="4.6" cy="10.5" r="2.1" />
+        <circle cx="19.4" cy="10.5" r="2.1" />
+        <path d="M6.5 20v-1a5.5 5.5 0 0 1 11 0v1M1.5 19a3.3 3.3 0 0 1 3.6-3.3M22.5 19a3.3 3.3 0 0 0-3.6-3.3" />
       </>
     ),
   },
