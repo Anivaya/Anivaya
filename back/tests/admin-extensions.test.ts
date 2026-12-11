@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { openDatabase } from "../database/connection.ts";
 import { createApi } from "../api/app.ts";
-import { DEMO_PASSWORD } from "../api/auth.ts";
+import { DEMO_PASSWORD } from "./demo-credentials.ts";
 import type { AdminList, AdminRecord } from "../../shared/admin.ts";
 import type { AuthUser } from "../../shared/account.ts";
 import type { Animal, EmergencySheet } from "../../shared/models.ts";

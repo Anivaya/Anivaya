@@ -4,6 +4,9 @@
 .vercel
 .env
 .env.*
+**/.env
+**/.env.*
+**/*.local
 back/database/data
 **/*.sqlite
 **/*.sqlite-wal

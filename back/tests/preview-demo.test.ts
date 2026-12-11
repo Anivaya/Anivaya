@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { openDatabase } from "../database/connection.ts";
 import { createApi } from "../api/app.ts";
-import { DEMO_PASSWORD } from "../api/auth.ts";
+import { DEMO_PASSWORD } from "./demo-credentials.ts";
 import type { AuthUser, DirectoryData } from "../../shared/account.ts";
 import { directoryRepository } from "../api/directory.ts";
 import type { Dashboard } from "../../shared/models.ts";

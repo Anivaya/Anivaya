@@ -1,3 +1,4 @@
+import { demoPassword } from "./demo-config.ts";
 import { readFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { LegalContent } from "../../shared/legal.ts";
@@ -18,6 +19,7 @@ export function legalContent(): LegalContent | null {
 /** Fail before binding a port rather than silently running development defaults. */
 export function validateProductionConfig() {
   if (process.env.NODE_ENV !== "production") return;
+  if (testingPreview() || (limitedLaunch() && process.env.ANIVAYA_DEMO_ACCOUNTS === "1")) demoPassword();
   const missing: string[] = [];
   const cloud = Boolean(process.env.DATABASE_URL);
   const preview = testingPreview();
