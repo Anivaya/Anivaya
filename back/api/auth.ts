@@ -1,3 +1,4 @@
+import { demoPassword } from "./demo-config.ts";
 import {
   randomBytes,
   randomUUID,
@@ -43,7 +44,6 @@ export interface Account {
   /** Date d’inscription ; les comptes antérieurs au suivi portent la date de sa mise en place. */
   created_at?: string;
 }
-export const DEMO_PASSWORD = "[REDACTED_DEMO_PASSWORD]";
 /** Comptes de démonstration : chacun a son propre espace d’exemple, recréé s’il est supprimé. */
 export const demoAccounts = [
   { id: "demo", name: "test", email: "test@gmail.com" },
@@ -57,10 +57,6 @@ export const emptyAccounts = [
 ] as const;
 /** Le compte de démonstration qui ouvre l’administration. */
 const DEMO_ADMIN = { id: "demo-admin", role: "Administrateur" } as const;
-export const demoCredentials = {
-  email: demoAccounts[0].email,
-  password: DEMO_PASSWORD,
-};
 const defaultNotifications = {
   reminders: true,
   reservations: true,
@@ -89,6 +85,7 @@ export function authentication(
   emptyStateMode(empty, !!db.previewDemo);
   const production = process.env.NODE_ENV === "production" && !db.previewDemo;
   const initialAccounts = production ? [] : empty ? emptyAccounts : demoAccounts;
+  const initialPassword = initialAccounts.length ? demoPassword() : undefined;
   const adminAccount = empty ? "empty-admin" : DEMO_ADMIN.id;
   const SESSION_COOKIE =
     cookieName || (empty ? "anivaya_empty_session" : "anivaya_session");
@@ -236,7 +233,7 @@ export function authentication(
       const account = {
         id: demo.id,
         email: demo.email,
-        password: await hash(DEMO_PASSWORD),
+        password: await hash(initialPassword!),
         workspace: demo.id,
       };
       dropWorkspace(account);

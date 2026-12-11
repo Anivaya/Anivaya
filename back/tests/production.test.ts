@@ -9,7 +9,8 @@ import type { AddressInfo } from "node:net";
 import type { AuthUser } from "../../shared/account.ts";
 import { openDatabase } from "../database/connection.ts";
 import { createApi } from "../api/app.ts";
-import { authentication, DEMO_PASSWORD } from "../api/auth.ts";
+import { authentication } from "../api/auth.ts";
+import { DEMO_PASSWORD } from "./demo-credentials.ts";
 import { rateLimiter } from "../api/rate-limit.ts";
 
 test("Production: no default admin, verified invitations, shared bookings and persistent limits", async t => {

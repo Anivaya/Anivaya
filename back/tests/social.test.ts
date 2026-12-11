@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { openDatabase } from "../database/connection.ts";
 import { createApi } from "../api/app.ts";
-import { demoCredentials } from "../api/auth.ts";
+import { demoCredentials } from "./demo-credentials.ts";
 import type { Dashboard } from "../../shared/models.ts";
 import type { SocialData } from "../../shared/social.ts";
 import type { AdminRecord } from "../../shared/admin.ts";

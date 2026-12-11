@@ -1,3 +1,4 @@
+import { demoPassword } from "./demo-config.ts";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -10,6 +11,7 @@ import { testingPreview } from "./preview.ts";
 // Réglages locaux (SMTP, clé OpenRouter…) : fichier .env à la racine, jamais commité.
 const env = fileURLToPath(new URL("../../.env", import.meta.url));
 if (process.env.NODE_ENV !== "production" && existsSync(env)) process.loadEnvFile(env);
+if (process.env.NODE_ENV !== "production") demoPassword();
 validateProductionConfig();
 
 const database = openDatabase();
