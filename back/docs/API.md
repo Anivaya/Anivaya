@@ -1,10 +1,10 @@
 # API Anivaya
 
-API locale : http://127.0.0.1:3001. React utilise le proxy `/api` de Vite, puis l’API lit/écrit SQLite.
+API locale : http://127.0.0.1:3001. React utilise le proxy `/api` de Vite, puis l’API lit et écrit dans SQLite ou PostgreSQL selon la configuration.
 
 ## Comptes et sessions
 
-Toutes les routes métier nécessitent une session, sauf la santé du serveur, l’authentification, les catalogues de traduction et la lecture des fiches publiques. L’accès anonyme retourne 401. Les écritures utilisent JSON et vérifient l’origine du navigateur.
+Les routes privées nécessitent une session. Les routes publiques (authentification, santé, paramètres et informations légales, traductions, ressources, formulaires et fiches partagées publiquement) sont déclarées dans `back/api/app.ts`. L’accès anonyme à une route privée est refusé. Les écritures utilisent JSON et vérifient l’origine du navigateur.
 
 | Méthode     | Route                                        | Usage                                                                                                            |
 | ----------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ Toutes les routes métier nécessitent une session, sauf la santé du serveur, l
 | GET         | /api/directory                               | Professionnels, favoris, réservations et date de Paris                                                           |
 | PUT         | /api/professionals/:id/favorite              | favorite: boolean                                                                                                |
 | GET         | /api/professionals/:id/slots?date=YYYY-MM-DD | Créneaux ; ignore=:bookingId pour un déplacement                                                                 |
-| POST        | /api/bookings                                | professional, animal, service (index), date, time, contactName, email, note, payment                             |
+| POST        | /api/bookings                                | professional, animal, service (index), date, time, contactName, email, note                             |
 | PATCH       | /api/bookings/:id                            | date et time pour déplacer, ou status: cancelled pour annuler                                                    |
 | GET         | /api/public/emergency/:token                 | Informations sélectionnées, sans session                                                                         |
 | GET         | /api/public/emergency/:token/photo           | Photo si autorisée sur la fiche active                                                                           |
@@ -30,11 +30,11 @@ Toutes les routes métier nécessitent une session, sauf la santé du serveur, l
 
 Mot de passe : au moins 8 caractères, dont une majuscule, une minuscule et un caractère spécial (règle partagée avec React dans `shared/account.ts`), hachage scrypt avec sel aléatoire. Jeton de session aléatoire, seul son SHA-256 est stocké. Durée maximale : 24 h, ou 7 jours avec remember=true. Connexion, inscription et réinitialisation du mot de passe limitées à 30 tentatives par adresse réseau en 15 minutes. L’adresse est celle de la connexion ; derrière un proxy inverse, `TRUST_PROXY=1` fait compter la dernière adresse de `X-Forwarded-For`, celle que le proxy ajoute. Sans ce réglage l’en-tête est ignoré, car le client peut l’écrire lui-même. Les comptes de démonstration conservent leur adresse affichée ; leur suppression recrée leur espace d’exemple.
 
-Chaque compte dispose de sa base SQLite, sélectionnée depuis la session. Les identifiants des ressources d’un autre compte ne donnent pas accès à ses données.
+Chaque compte dispose d’un espace de données privé, sélectionné depuis la session : base SQLite en local ou schéma PostgreSQL dans le profil cloud. Les identifiants des ressources d’un autre compte ne donnent pas accès à ses données.
 
 PATCH /api/profile attend name, email, phone, city et notifications={reminders,reservations,shares} (booléens). photo est absent pour conserver l’image, null pour la retirer, ou {type,content} pour importer du JPG/PNG/WebP en base64, 5 Mo maximum.
 
-Le prix vient du serveur. Réservations entre demain et dans 60 jours. Conflit de créneau : 409. payment=declined : 402 sans création ; payment=success : confirmation simulée. Une réservation passée ou annulée ne peut plus être déplacée. Les disponibilités des professionnels fictifs sont calculées dans chaque espace privé.
+Le prix vient du serveur. Réservations entre demain et dans 60 jours. Conflit de créneau : 409. Aucun paiement n’est traité par cette route ; les confirmations ne constituent pas des reçus de paiement. Une réservation passée ou annulée ne peut plus être déplacée. Les disponibilités des professionnels fictifs sont calculées dans chaque espace privé.
 
 Une fiche publique utilise un jeton imprévisible. Désactivation : 410 sans informations personnelles. Suppression : 404 et révocation du jeton ; une recréation produit un nouveau lien. Aucun identifiant d’animal complet, document privé ou adresse du foyer n’est exposé.
 
@@ -59,8 +59,8 @@ Une fiche publique utilise un jeton imprévisible. Désactivation : 410 sans inf
 | POST                 | /api/people                   | Créer une personne de confiance                                        |
 | PATCH / DELETE       | /api/people/:id               | Modifier / supprimer et révoquer ses partages                          |
 | POST                 | /api/associations             | Associer ou retirer plusieurs personnes de plusieurs animaux           |
-| POST                 | /api/shares                   | Créer des partages simulés                                             |
-| DELETE               | /api/shares/:id               | Révoquer un partage simulé                                             |
+| POST                 | /api/shares                   | Créer des partages entre comptes                                             |
+| DELETE               | /api/shares/:id               | Révoquer un partage                                             |
 | PATCH                | /api/received-shares/:id      | `status` : `accepted` ou `declined`, pour une invitation en attente    |
 | GET                  | /api/received-shares/:id/file | Document reçu d’un autre compte, tant que l’accès est accepté et actif |
 | PATCH                | /api/notifications/:id        | `read: boolean` : marquer comme lue ou non lue                         |
@@ -70,7 +70,7 @@ Création : 201. Lecture/modification : 200. Suppression : 204. Erreurs : `{ "er
 
 ## Administration, assistance et sécurité
 
-Les rôles d’équipe (Administrateur, Modérateur, Support, Vétérinaire référent) sont enregistrés dans `admin_members` de la base centrale, par `npm run admin:grant -- adresse "Rôle"` ou depuis Équipe. Le compte de démonstration `admin@anivaya.fr` est administrateur. Le rôle envoyé par le client n’est jamais pris en compte ; l’inscription l’ignore. Un compte suspendu (`account_controls`) ne peut plus se connecter (403) et ses sessions sont fermées. Un membre de l’équipe ne peut pas supprimer son propre compte (409).
+Les rôles d’équipe (Administrateur, Modérateur, Support, Vétérinaire référent) sont enregistrés dans `admin_members` de la base centrale, par `npm run admin:grant -- adresse "Rôle"` ou depuis Équipe. Le rôle envoyé par le client n’est jamais pris en compte ; l’inscription l’ignore. Un compte suspendu (`account_controls`) ne peut plus se connecter (403) et ses sessions sont fermées. Un membre de l’équipe ne peut pas supprimer son propre compte (409).
 
 | Méthode    | Route                                        | Usage                                                                                                                       |
 | ---------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -99,7 +99,7 @@ Actions par ressource (`POST …/actions`) : `users` edit, save, reset ; `team` 
 
 Les notifications (`alerts`) gardent les dossiers réglés depuis moins de 30 jours avec l’état `Résolue` ; `Non lue` et `Lue` ne concernent que les dossiers en attente. `users` edit accepte `accountType` (Particulier ou Professionnel). `GET /api/admin/analytics` sans `source=maquette` lit les foyers réels : date d’inscription du compte, ville du profil, origine Démonstration ou Direct, et activité des carnets journalisée par la migration 010 (déclencheurs sur animaux, profils, rappels, événements et documents).
 
-Toute attribution via `team`, y compris pour un compte existant, crée une invitation valable 14 jours. Le destinataire doit être connecté avec la bonne adresse et envoyer le jeton reçu par e-mail à `POST /api/account/invitation` (`{ token }`). Le jeton est haché en base, à usage unique ; son renouvellement invalide le lien précédent. Inscription et connexion seules ne donnent aucun rôle. Les anciennes invitations sans jeton doivent être renouvelées. Une fiche publique masquée par la modération répond 451. Les alertes de sécurité sont déposées automatiquement : cinq échecs de connexion en 15 minutes, limite de tentatives atteinte, double authentification désactivée. En développement uniquement, le compte `admin@anivaya.fr` reçoit un jeu de démonstration (dossiers professionnels, signalements, recours, demandes, imports, annonces, guides, invitation, demande de suppression, alerte) daté des jours précédents.
+Toute attribution via `team`, y compris pour un compte existant, crée une invitation valable 14 jours. Le destinataire doit être connecté avec la bonne adresse et envoyer le jeton reçu par e-mail à `POST /api/account/invitation` (`{ token }`). Le jeton est haché en base, à usage unique ; son renouvellement invalide le lien précédent. Inscription et connexion seules ne donnent aucun rôle. Les anciennes invitations sans jeton doivent être renouvelées. Une fiche publique masquée par la modération répond 451. Les alertes de sécurité sont déposées automatiquement : cinq échecs de connexion en 15 minutes, limite de tentatives atteinte, double authentification désactivée. En développement, un jeu de dossiers fictifs permet de vérifier les parcours administratifs.
 
 MFA : TOTP (RFC 6238, 30 s) avec secret chiffré AES-256-GCM par `MFA_ENCRYPTION_KEY` (64 caractères hexadécimaux, obligatoire en production ; une clé locale est générée sinon). Huit codes de secours à usage unique, affichés une seule fois. Quand la MFA est active, `POST /api/auth/login` exige `mfaCode` (401 avec `field: "mfaCode"` sinon). Un changement de MFA ferme les autres sessions du compte.
 
@@ -110,7 +110,7 @@ Champs complémentaires : `coat`, `identifier`, `neutered`, `food`, `routine`, `
 
 Événement : `{ "animal": "nala", "type": "Consultation", "date": "2026-10-21", "note": "Contrôle de démonstration" }`. Types : Consultation, Pesée, Vaccination déclarée, Autre.
 
-Rappel : `{ "name": "Contrôle annuel", "animal": "nala", "date": "2026-12-20", "repeat": "Chaque année" }`. Répétitions : Aucune, Chaque semaine, Chaque mois, Chaque année. Statut : `{ "done": true }`. La fréquence est enregistrée, sans planification de notifications.
+Rappel : `{ "name": "Contrôle annuel", "animal": "nala", "date": "2026-12-20", "repeat": "Chaque année" }`. Répétitions : Aucune, Chaque semaine, Chaque mois, Chaque année. Statut : `{ "done": true }`. La fréquence et le délai sont enregistrés ; les notifications et e-mails sont traités par le service de rappels selon sa configuration et les préférences du compte.
 Champs facultatifs : `notice` (Le jour même, 1 jour avant, 3 jours avant, 7 jours avant) et `note` (1 000 caractères). PATCH accepte aussi `animal` et conserve les champs absents.
 
 Document : `{ "name": "Carnet", "animal": "nala", "category": "Santé", "type": "application/pdf", "content": "BASE64" }`. PDF/JPEG/PNG, 10 Mo maximum. Catégories : Santé, Identité, Assurance, Autre. PATCH accepte nom, animal, catégorie et éventuellement un nouveau fichier. Le BLOB est exclu des listes ; `url` et `hasFile` indiquent sa disponibilité.
@@ -124,7 +124,7 @@ Partage multiple : `{ "documents": ["ID_DOCUMENT"], "people": ["ID_PERSONNE"], "
 
 Les listes renvoient `status` : `active`, `expired` ou `revoked`. `GET /api/dashboard` inclut également `today`, `people` et `shares`. Le carnet individuel renvoie les contacts associés et les partages de ses documents. Les coordonnées d’un partage sont une copie au moment de sa création ; la modification d’un contact ne les change pas rétroactivement. Supprimer une personne révoque ses accès, même après modification de son e-mail.
 
-Ces accès sont une simulation locale : aucune invitation, URL publique ou autorisation externe n’est créée.
+Les partages créent des invitations pour le compte destinataire, accessibles dans « Partage avec moi ». Le téléchargement exige un accès accepté, actif et non révoqué. L’envoi d’un e-mail dépend du fournisseur configuré et des préférences applicables.
 
 Fiche d’urgence (PUT) : `{ "active": true, "photo": true, "details": true, "notes": false, "contact": true, "vet": false }`. Tous les choix sont booléens. Le serveur sauvegarde les choix, une copie des informations sélectionnées et un QR SVG. Identifiant complet et documents restent exclus. Le QR contient le lien vers la fiche publique. Les informations affichées suivent la dernière configuration sauvegardée et active. Les changements du profil sont repris lors du prochain enregistrement de la fiche.
 
@@ -132,11 +132,11 @@ La route `POST /api/animals/:id/emergency/preview` accepte les mêmes options qu
 
 Partages reçus : `GET /api/dashboard` inclut `receivedShares` avec `state` (`pending`, `accepted`, `expired`, `revoked`, `declined`). `content` n’est renvoyé que pour un accès actif. Répondre à une invitation qui n’est plus en attente renvoie 409.
 
-Notifications : `GET /api/dashboard` inclut `notifications`, de la plus récente à la plus ancienne : `{ "id", "category", "title", "text", "href", "action", "date", "read" }`. Catégories : `reminders`, `reservations`, `shares`, `documents`, `account`. `href` est un lien interne de l’application (par exemple `#rappels`). Chaque compte reçoit une notification de bienvenue ; le compte de démonstration a aussi des exemples. Aucune notification n’est envoyée à l’extérieur.
+Notifications : `GET /api/dashboard` inclut `notifications`, de la plus récente à la plus ancienne : `{ "id", "category", "title", "text", "href", "action", "date", "read" }`. Catégories : `reminders`, `reservations`, `shares`, `documents`, `account`. `href` est un lien interne de l’application (par exemple `#rappels`). Chaque compte reçoit une notification de bienvenue ; le compte de démonstration a aussi des exemples. Des e-mails peuvent accompagner les rappels, réservations et partages selon la configuration et les préférences.
 
 ## Communautés
 
-Données partagées entre tous les comptes, dans la base centrale (tables `social_*`). Les personnes sont identifiées par l’identifiant de leur compte (`demo`, `demo-2`, `demo-3` pour les comptes de démonstration ; `claire-demo` et `samir-demo` sont fictifs). Sans authentification, ces routes répondent 404.
+Données partagées entre tous les comptes, dans la base centrale (tables `social_*`). Les personnes sont identifiées par l’identifiant de leur compte. Sans authentification, ces routes répondent 404.
 
 | Méthode       | Route                                       | Usage                                                                                               |
 | ------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -162,13 +162,13 @@ Un nouveau message crée ou met à jour une notification par discussion chez les
 
 ## Persistance
 
-SQLite : `back/database/data/anivaya.sqlite`, exclue de Git. Les migrations sont appliquées automatiquement une seule fois via `schema_migrations` ; les données existantes sont conservées. Les données fictives initiales sont chargées au premier démarrage. Animaux, événements, rappels et documents utilisent une suppression logique ; retirer un animal masque aussi son carnet et ses fichiers.
+SQLite : `back/database/data/anivaya.sqlite`, exclue de Git. Les migrations sont appliquées automatiquement une seule fois via `schema_migrations` ; les données existantes sont conservées. Les données fictives sont réservées au développement et aux modes de démonstration explicites. Animaux, événements, rappels et documents utilisent une suppression logique ; retirer un animal masque aussi son carnet et ses fichiers.
 
 `DATABASE_PATH` choisit une autre base ; `PORT` change le port API (adapter également le proxy Vite). Node >= 22.18 est requis. Installer les dépendances avec `npm --prefix back install`.
 
-Les comptes sont isolés ; notifications et partages utilisent l’API persistante. Les réservations sont sans paiement en ligne. Les documents initiaux sont des exemples de développement sans fichier. En production, aucun compte ni contenu de démonstration n’est créé.
+Les comptes sont isolés ; notifications et partages utilisent l’API persistante. Les réservations sont sans paiement en ligne. Les documents initiaux sont des exemples de développement sans fichier. En production standard, aucun compte ni contenu de démonstration n’est créé. Les modes de recette et de démonstration isolée sont décrits dans [le guide cloud](../../CLOUD-SETUP.md).
 
-## Nouvel accueil — novembre 2026
+## Formulaires publics et désinscription
 
 - `POST /api/public/leads` (sans session, 201) : `kind` (`liste-attente`, `pro`, `clinique`, `entreprise`), `name`, `email`, `consent: true`, `requestId` UUID. Champs conditionnels : `profile`, `animals` (`chien`, `chat`), `plan` (`gratuit`, `plus`, `famille`), `activity`, `organization`, `organizationType`, `phone`, `message`. `postalCode` facultatif : cinq chiffres, avec conservation du zéro initial. Réponse `{ "accepted": true }`, y compris après répétition identique. La réponse reste uniforme pour ne pas révéler une inscription antérieure ; aucun jeton ni résultat d’envoi d’e-mail n’est exposé. Erreur 400 avec `field` et `fields` (messages par champ) ; 429 après 20 tentatives en 15 minutes par adresse réseau. Aucune lecture publique des demandes. Une demande et son ticket administratif sont enregistrés dans une transaction.
 - `POST /api/auth/register` accepte `postalCode` facultatif.

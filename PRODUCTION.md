@@ -1,17 +1,17 @@
-# Déployer Anivaya sur anivaya.com
+# Déployer Anivaya sur un VPS
 
-> Pour le nouveau choix Vercel + Render + Supabase, suivre [CLOUD-SETUP.md](CLOUD-SETUP.md). Cette page décrit uniquement l’option VPS/SQLite.
+> Pour le profil Vercel + Render + Supabase, suivre [CLOUD-SETUP.md](CLOUD-SETUP.md). Cette page décrit uniquement l’option VPS/SQLite.
 
-Le code dispose d’un déploiement Docker pour **un VPS Linux, une seule instance API et un volume SQLite persistant**. Le domaine communiqué est `anivaya.com`, chez one.com. Le type de forfait one.com, les accès au serveur, le SMTP réel et les informations légales restent à confirmer. Aucun site n’a été publié par ces changements.
+Le code dispose d’un déploiement Docker pour **un VPS Linux, une seule instance API et un volume SQLite persistant**. Ce guide décrit une configuration possible ; il ne constitue pas un relevé de l’hébergement actuellement utilisé.
 
-La documentation [one.com VPS](https://help.one.com/hc/en-us/articles/39749383046033-Getting-Started-with-your-VPS-at-one-com) décrit l’installation de Node.js/Docker et le pointage DNS. Vérifier dans le panneau one.com la présence de **VPS** et d’une adresse IP de serveur. Un domaine ou un hébergement de pages statiques ne suffit pas à exécuter l’API Node persistante. Ne pas acheter ou changer de forfait sans confirmer celui déjà détenu.
+Prévoir un VPS compatible avec Docker et un domaine dont les enregistrements DNS peuvent être configurés. Un hébergement de pages statiques seul ne suffit pas à exécuter l’API persistante.
 
 ## Avant le lancement
 
-- Déployer une base neuve. Ne jamais téléverser `back/database/data`, `.env`, les fichiers de comptes de développement ou les documents de test. Les comptes et contenus fictifs ne sont pas créés en production. Le serveur refuse une base centrale portant les marqueurs des exemples locaux.
+- Déployer une base neuve. Ne jamais téléverser `back/database/data`, `.env`, les fichiers de comptes de développement ou les documents de test. Dans ce profil VPS standard, les comptes et contenus fictifs ne sont pas créés. Le serveur refuse une base centrale portant les marqueurs des exemples locaux.
 - Renseigner les vrais paramètres SMTP et valider l’adresse d’expédition chez le fournisseur. Tester réellement la réception d’un reset de mot de passe, d’une invitation d’équipe et d’une confirmation de réservation avant ouverture publique. Un test local ne prouve pas la délivrabilité.
 - Fournir le texte des mentions légales, de la confidentialité et des cookies : identité/statut/immatriculation/adresse de l’éditeur, directeur de publication, contact, hébergeur et ses coordonnées, traitements réels de l’application (comptes, animaux, documents, partages, messages, réservations), destinataires, conservation, droits et éventuel prestataire IA. Ne pas reprendre les affirmations de la maquette sans vérification.
-- Copier `deploy/legal.example.json` vers `deploy/legal.json`, compléter les trois sections, puis mettre `reviewed` à `true` après relecture effective. Le modèle vide est volontairement rejeté. Le contenu est affiché comme texte, sans HTML exécutable. Aucun nom d’entreprise ni adresse n’a été inventé.
+- Copier `deploy/legal.example.json` vers `deploy/legal.json`, compléter les trois sections, puis mettre `reviewed` à `true` après relecture effective. Le modèle vide est volontairement rejeté. Le contenu est affiché comme texte, sans HTML exécutable.
 - Conserver les paiements en ligne désactivés. Les prix affichés sont des tarifs annoncés, jamais un montant encaissé. Le catalogue initial de production est vide ; n’y introduire que des professionnels et services réels autorisés.
 
 ## Configuration et lancement sur le VPS
@@ -52,7 +52,7 @@ docker compose exec api npm run admin:grant -- votre-adresse-personnelle "Admini
 
 Se reconnecter, activer la double authentification et conserver les codes de secours. Il n’existe aucun mot de passe administrateur par défaut en production. Les anciens comptes de démonstration sont interdits de connexion, leurs sessions et rôles sont révoqués si une base héritée atteint le service d’authentification.
 
-Les autres membres reçoivent un lien individuel par e-mail. Ils doivent se connecter avec l’adresse destinataire puis confirmer le lien. Un lien expire après 14 jours, ne fonctionne qu’une fois et est invalidé par renouvellement ou annulation. Une simple inscription ne confère plus de rôle. Les invitations créées avant cette version doivent être renouvelées.
+Les autres membres reçoivent un lien individuel par e-mail. Ils doivent se connecter avec l’adresse destinataire puis confirmer le lien. Un lien expire après 14 jours, ne fonctionne qu’une fois et est invalidé par renouvellement ou annulation. Une simple inscription ne confère aucun rôle. Les anciennes invitations sans jeton doivent être renouvelées.
 
 ## Sauvegardes et restauration
 
@@ -76,7 +76,7 @@ curl --fail https://anivaya.com/api/health
 
 Après validation, conserver `ANIVAYA_DATA_VOLUME=anivaya-restored-YYYYMMDD` dans le fichier `.env` de Compose sur le serveur ou l’environnement des futures commandes. Le serveur Node en production ne charge pas ce fichier. Pour revenir au volume initial, remettre son nom (`anivaya-data` par défaut) et recréer l’API. Ne supprimer aucun volume avant validation complète.
 
-Vérifier un compte, un animal, un document téléchargé et une réservation après restauration. Le script refuse d’écraser un répertoire non vide et refuse les fichiers altérés. Après cet exercice, planifier `sh /opt/anivaya/front-back/deploy/backup.sh` avec l’outil d’administration du serveur et configurer une alerte en cas d’échec. La planification et le stockage externe ne sont pas encore installés.
+Vérifier un compte, un animal, un document téléchargé et une réservation après restauration. Le script refuse d’écraser un répertoire non vide et refuse les fichiers altérés. Après cet exercice, planifier `sh /opt/anivaya/front-back/deploy/backup.sh` avec l’outil d’administration du serveur et configurer une alerte en cas d’échec. La planification et le stockage externe doivent être configurés séparément ; les scripts ne les installent pas.
 
 ## Vérifications avant ouverture publique
 
@@ -90,7 +90,7 @@ npm test
 npm run test:production
 ```
 
-`test:production` démarre deux fois un serveur réel en mode production sur des bases temporaires, vérifie sessions, persistance, refus du compte admin par défaut et déconnexion ; ses données légales factices restent dans ce test local. La CI vérifie aussi les images et Caddy. Elle est fournie mais n’a pas été exécutée sur GitHub tant que le code n’y est pas poussé.
+`test:production` démarre deux fois un serveur réel en mode production sur des bases temporaires, vérifie sessions, persistance, refus du compte admin par défaut et déconnexion ; ses données légales factices restent dans ce test local. La CI vérifie aussi les images et Caddy. Consulter les résultats du workflow pour connaître l’état de validation d’un commit.
 
 Contrôler sur le vrai domaine : inscription/connexion/MFA, e-mail réel, invitation (mauvais compte/lien expiré), ajout d’animal, document et partage, visibilité QR, réservation depuis deux comptes concurrents, annulation sans faux remboursement, réouverture après redémarrage, sauvegarde/restauration, pages légales et rendu mobile. Vérifier les journaux, l’espace disque, la mémoire et mettre en place une surveillance externe de `/api/health`. La charge maximale et la délivrabilité ne sont pas certifiées par les tests locaux.
 

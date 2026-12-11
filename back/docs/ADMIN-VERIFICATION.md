@@ -1,12 +1,14 @@
 # Vérification de l’administration — 30 octobre 2026
 
+> Compte rendu historique de la vérification du 30 octobre 2026. Les résultats et limites ci-dessous concernent cette version et ne valident pas la version actuelle. Pour les vérifications courantes, consulter le [README](../../README.md) et les résultats de CI.
+
 Les maquettes locales sont la référence confirmée par l’utilisateur. L’implémentation conserve les dossiers `front`, `back` et `shared`, les composants partagés et les bases privées existantes. Les données d’administration résident dans la base centrale, derrière les API.
 
 ## Vérifications automatisées
 
 - `npm test` : 27 tests réussis, aucun échec. Les bases temporaires sont supprimées à la fin des tests ; la base de développement n’est pas utilisée.
 - `npm run typecheck`, `npm run lint`, `npm run build` : réussis.
-- Audit statique strict du périmètre défini dans `premium-ui.json` : aucune observation. Rapport : `admin-ui-audit.json`.
+- Audit statique strict du périmètre défini dans `premium-ui.json` : aucune observation.
 - `git diff --check` : aucun problème d’espacement.
 
 Les tests HTTP couvrent notamment le refus des rôles forgés et des accès hors périmètre, les réponses privées de l’assistance, les mises à jour concurrentes, la séparation relecture/publication, la conservation de la dernière version publiée, la suspension des fiches et des réservations directes, les recours liés au bon compte et la fermeture des sessions d’un compte suspendu. La MFA est testée pour le chiffrement, la vérification du mot de passe, l’anti-rejeu et les secours à usage unique.
@@ -40,10 +42,8 @@ La vérification mobile à 390 × 844 ci-dessus appartient à la première passe
 
 ## Limites explicites
 
-Dernier ajustement visuel : profil déplacé dans le pied fixe du sidebar, popup ouvert et entièrement visible vers le haut ; header avec cloche seule ; logo et lettrage intégrés contrôlés dans le navigateur. PNG RGBA avec alpha 0–255 et 722 422 pixels entièrement transparents. Icône d’actualisation remplacée par un arc continu arrondi. Compilation, TypeScript et lint réussis. Aucun changement d’API pour cette passe.
+Dernier ajustement visuel : profil déplacé dans le pied fixe du sidebar, popup ouvert et entièrement visible vers le haut ; header avec cloche seule ; logo et lettrage intégrés contrôlés dans le navigateur. Icône d’actualisation remplacée par un arc continu arrondi. Compilation, TypeScript et lint réussis. Aucun changement d’API pour cette passe.
 
-Asset : `front/public/images/logo-anivaya-wordmark.png`, préparé avec l’outil intégré image_gen à partir du fichier fourni, sans écraser l’original. Prompt utilisé : « Edit target: the supplied Anivaya logo. Remove only the background and edge background contamination, producing genuine transparent alpha outside the logo and inside the openings in the letters. Preserve exactly the original yellow dog / blue cat artwork, white facial details, colors, shape, proportions and original rounded blue ANIVAYA wordmark beneath it. Do not redesign, retype or replace the letters. No white or grey backdrop, no shadow, no additional content. Keep the entire logo and wordmark visible. »
-
-Les professionnels et leurs disponibilités restent fictifs. Les justificatifs professionnels sont contrôlés manuellement ; aucun registre officiel n’est connecté. Les annonces sont consultables dans l’application, sans diffusion externe. L’e-mail, le paiement réel, l’extraction IA et les mesures de rétention ne sont pas configurés. La suppression personnelle existante reste en libre-service et alimente un journal anonymisé ; il n’y a pas de suppression administrative arbitraire d’un compte tiers.
+Lors de cette vérification, les professionnels et leurs disponibilités étaient fictifs. Les justificatifs professionnels sont contrôlés manuellement ; aucun registre officiel n’est connecté. Les annonces sont consultables dans l’application, sans diffusion externe. Les limites de services consignées lors de cette passe ne décrivent pas leur état actuel : consulter [l’API](API.md) et [le guide des e-mails](../../deploy/MAIL.md). La suppression personnelle existante reste en libre-service et alimente un journal anonymisé ; il n’y a pas de suppression administrative arbitraire d’un compte tiers.
 
 Les écarts fonctionnels ne se limitent pas aux services externes. Le détail page par page, y compris les fonctions actives non reprises et celles désactivées dans les maquettes, est dans [ADMIN-MAQUETTES.md](ADMIN-MAQUETTES.md). La suppression définitive des nouveaux exemples a été vérifiée par tests HTTP sur bases jetables ; le navigateur a servi à la consultation, à l’édition et aux transitions, sans supprimer de données existantes.

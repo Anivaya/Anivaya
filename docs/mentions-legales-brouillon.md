@@ -1,6 +1,6 @@
 # Informations légales
 
-Gabarit en attente de validation. Les champs surlignés sont à compléter par la direction et le conseil juridique avant toute mise en ligne publique.
+Brouillon historique limité à la vitrine et aux formulaires de lancement. Il ne couvre pas l’ensemble de l’application et ne doit pas être publié en l’état. Les champs entre crochets et les affirmations restantes doivent être vérifiés avant validation. La configuration des textes affichés par l’application est décrite dans [le guide de production](../PRODUCTION.md).
 
 ## Mentions légales
 
@@ -8,7 +8,7 @@ Gabarit en attente de validation. Les champs surlignés sont à compléter par l
 
 [Raison sociale], [forme juridique] au capital de [montant] €, immatriculée au RCS de [ville] sous le numéro [SIREN]. Siège social : [adresse]. Numéro de TVA intracommunautaire : [numéro].
 
-Directeur ou directrice de la publication : [nom]. Contact : contact@anivaya.com.
+Directeur ou directrice de la publication : [nom]. Contact : [adresse de contact public validée].
 
 ### Hébergement
 
@@ -40,11 +40,11 @@ Vous informer du lancement, choisir les zones pilotes, vous consulter sur les fo
 
 ### Durée de conservation
 
-Jusqu'à votre désinscription, et au plus [3 ans] après le dernier contact.
+[Durées de conservation et modalités de suppression à confirmer pour chaque traitement.]
 
 ### Destinataires et hébergement
 
-L'équipe Anivaya et ses sous-traitants techniques : [outil d'e-mailing], [hébergeur]. Les données sont hébergées dans l'Union européenne.
+L'équipe Anivaya et ses sous-traitants techniques : [outil d'e-mailing], [hébergeur]. [Localisation des données et éventuels transferts à confirmer auprès des prestataires.]
 
 ### Vos droits
 

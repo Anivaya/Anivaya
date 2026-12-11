@@ -1,10 +1,10 @@
 # Comparaison de l’administration aux maquettes
 
-Vérification du 30 octobre 2026, après le retour de l’utilisateur sur les indicateurs et les fenêtres intermédiaires. Les fichiers HTML locaux font référence. L’implémentation précédente reprenait les rubriques principales, mais pas tous leurs parcours : elle ne constituait pas une reprise complète des maquettes.
+Comparaison historique des maquettes et de l’implémentation, réalisée le 30 octobre et complétée le 2 novembre 2026. Les écarts visuels ci-dessous décrivent ce périmètre historique ; ils ne constituent pas un audit de la version actuelle. Les fichiers HTML locaux font référence. L’implémentation précédente reprenait les rubriques principales, mais pas tous leurs parcours : elle ne constituait pas une reprise complète des maquettes.
 
 ## Références inspectées
 
-Répertoire : `maquette/admin`. Les douze pages complètes contiennent le même script `admin-ui` (empreinte SHA-256 commençant par `e13667b8b57b`) : dashboard, utilisateurs, professionnels, modération, assistance, équipe, publications, historique, pilotage, notifications, profil et paramètres. Leurs fonctions de rendu et de dialogue ont été comparées aux composants React et aux routes API. Le dashboard et ses dialogues ont également été comparés dans le navigateur.
+Répertoire : `maquette/admin`. Les douze pages complètes contiennent le même script `admin-ui` : dashboard, utilisateurs, professionnels, modération, assistance, équipe, publications, historique, pilotage, notifications, profil et paramètres. Leurs fonctions de rendu et de dialogue ont été comparées aux composants React et aux routes API. Le dashboard et ses dialogues ont également été comparés dans le navigateur.
 
 Les trois autres fichiers sont des redirections : `admin-annonces.html` vers Publications/notifications, `admin-contenus.html` vers Publications/library, `admin-reservations.html` vers Professionnels. Ils ne définissent pas trois écrans métier supplémentaires.
 
@@ -26,14 +26,14 @@ Les trois autres fichiers sont des redirections : `admin-annonces.html` vers Pub
 | Profil                  | Onglets Profil/Sécurité, MFA et sessions ; les fonctions de profil préexistantes restent disponibles.                                                                                                                                                                                              |
 | Listes                  | Noms cliquables, informations propres à chaque domaine, raccourcis d’action, recherche et pagination serveur, filtres restaurables.                                                                                                                                                                |
 
-## Écarts encore présents
+## Points à suivre
 
-Mise à jour du 2 novembre 2026, après la reprise des écarts listés précédemment (maquettes du 30 octobre, empreinte du script `27b847…`). Les éléments suivants sont désormais raccordés : invitations d’un membre non inscrit (14 jours, acceptation à la première connexion), file des demandes de suppression (approbation ou refus, effacement anonymisé), signalement et masquage des fiches publiques avec sanction du compte et clôture des recours, suivi des imports assistés (relance, ticket d’incident, retour rattaché), pièces justificatives reçues (dépôt, aperçu, niveau du dossier), alertes de sécurité (tentatives répétées, limite atteinte, MFA désactivée), journal des notifications (dossiers résolus conservés 30 jours), type de compte Particulier/Professionnel, réinitialisation tracée depuis la fiche du compte, attribution nommée des demandes, destinataires des annonces, pilotage sur l’activité réelle des carnets.
+Mise à jour du 2 novembre 2026, après la reprise des écarts listés précédemment. Les éléments suivants étaient raccordés à l’issue de cette passe ; les mentions sur les invitations, les e-mails et l’extraction ont été corrigées d’après le code actuel : invitations d’un membre non inscrit (14 jours, connexion avec la bonne adresse puis acceptation du lien individuel), file des demandes de suppression (approbation ou refus, effacement anonymisé), signalement et masquage des fiches publiques avec sanction du compte et clôture des recours, suivi des imports assistés (relance, ticket d’incident, retour rattaché), pièces justificatives reçues (dépôt, aperçu, niveau du dossier), alertes de sécurité (tentatives répétées, limite atteinte, MFA désactivée), journal des notifications (dossiers résolus conservés 30 jours), type de compte Particulier/Professionnel, réinitialisation tracée depuis la fiche du compte, attribution nommée des demandes, destinataires des annonces, pilotage sur l’activité réelle des carnets.
 
 | Élément de la maquette         | État réel et travail restant                                                                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Envoi d’e-mails                | Invitations, réinitialisations et réponses sont tracées sans envoi. Un fournisseur d’e-mail reste à configurer.                                               |
-| Extraction réelle des imports  | L’import assisté reste une démonstration : le dossier d’import est suivi, mais aucun service d’extraction n’analyse le fichier. La relance consigne cet état. |
+| Envoi d’e-mails                | Envoi implémenté via Resend ou SMTP ; activation et délivrabilité à vérifier sur l’environnement cible.                                               |
+| Extraction réelle des imports  | Extraction implémentée via OpenRouter ; clé et modèle nécessaires, puis validation des champs par l’utilisateur. |
 | Historique des cohortes        | Les indicateurs réels partent de la mise en place du suivi d’activité (migration 010) : les comptes antérieurs sont datés de cette mise en place.             |
 | Sous-onglets Imports / Retours | Trois onglets avec compteurs au lieu de deux onglets et sous-onglets ; même contenu.                                                                          |
 

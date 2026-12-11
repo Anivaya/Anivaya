@@ -3,7 +3,7 @@
 Le service commun couvre les mots de passe oubliés, invitations de l’équipe, partages,
 réservations, support, décisions de modération, formulaires publics et rappels.
 Resend utilise HTTPS ; SMTP reste disponible pour un hébergement compatible.
-Cette préparation locale ne publie rien et ne change aucun réglage en ligne.
+Ce guide décrit la configuration du service, sans présumer de son activation sur un environnement donné.
 
 ## Préparer Resend
 
@@ -14,7 +14,7 @@ Cette préparation locale ne publie rien et ne change aucun réglage en ligne.
    indiqués par Resend, puis attendre le statut **Verified**. Ne pas remplacer les
    enregistrements de la messagerie existante. Les valeurs sont propres au compte.
 4. Créer une clé API limitée à l’envoi et au domaine choisi. La conserver seulement
-   dans `.env` local puis, lors du déploiement autorisé, dans les secrets du backend.
+   dans `.env` local puis, lors du déploiement, dans les secrets du backend.
    Ne jamais la mettre dans Git, le chat, le frontend ou une variable `VITE_*`.
 5. Choisir l’expéditeur sur le domaine vérifié et une vraie boîte de réponse si
    les utilisateurs doivent pouvoir répondre. L’envoi via Resend ne crée pas une
@@ -83,7 +83,7 @@ Les [clés d’idempotence Resend](https://resend.com/docs/dashboard/emails/idem
 sont conservées 24 heures par le fournisseur. Les tests automatisés simulent les
 réponses HTTP et SMTP ; ils ne sollicitent aucun destinataire réel.
 
-## Futur déploiement, uniquement après autorisation
+## Configuration de l’hébergement
 
 Configurer les secrets dans le backend Render, jamais dans le frontend Vercel :
 `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM`, éventuellement `MAIL_REPLY_TO`.
@@ -97,5 +97,5 @@ satisfaire les autres exigences de production, notamment le contenu légal valid
 Sur Render, utiliser `REMINDERS_MODE=external` et le cron authentifié existant avec
 `CRON_SECRET` ; ne jamais exposer cet appel sans authentification.
 
-Aucune clé ni modification DNS ne suffit à activer la version publiée : la configuration
-et le déploiement en ligne doivent être réalisés séparément sur instruction explicite.
+La vérification DNS, la configuration du backend et le déploiement sont des étapes distinctes.
+Vérifier la réception des messages sur l’environnement cible après activation.
