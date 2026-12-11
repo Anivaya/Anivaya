@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { openDatabase } from "../database/connection.ts";
 import { createApi } from "../api/app.ts";
 import { totp } from "../api/mfa.ts";
-import { DEMO_PASSWORD } from "../api/auth.ts";
+import { DEMO_PASSWORD } from "./demo-credentials.ts";
 
 test("TOTP : vecteurs de la RFC 6238 pour SHA-1", () => {
   const secret = Buffer.from("12345678901234567890");

@@ -13,6 +13,13 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
+      # Public limited-launch profile, with isolated demo accounts and no email delivery.
+      - key: ANIVAYA_TESTING_PREVIEW
+        value: "0"
+      - key: ANIVAYA_LIMITED_LAUNCH
+        value: "1"
+      - key: ANIVAYA_DEMO_ACCOUNTS
+        value: "1"
       - key: HOST
         value: 0.0.0.0
       - key: DATABASE_URL
@@ -35,10 +42,13 @@ services:
         sync: false
       - key: MFA_ENCRYPTION_KEY
         sync: false
+      # Required only when a demo mode is enabled. Keep the existing demo password.
+      - key: ANIVAYA_DEMO_PASSWORD
+        sync: false
       - key: API_PROXY_SECRET
         sync: false
       - key: MAIL_PROVIDER
-        value: resend
+        value: disabled
       - key: RESEND_API_KEY
         sync: false
       - key: MAIL_FROM
@@ -46,6 +56,6 @@ services:
       - key: LEGAL_CONTENT_JSON
         sync: false
       - key: REMINDERS_MODE
-        value: external
+        value: disabled
       - key: CRON_SECRET
         sync: false

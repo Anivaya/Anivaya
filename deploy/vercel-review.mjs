@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // The review function has its own disposable account stores. Never use hosted credentials here.
+// Only its explicitly configured demo password is retained, never bundled into code.
+const demoPassword = process.env.ANIVAYA_DEMO_PASSWORD;
 for (const name of Object.keys(process.env)) {
   if (/^(DATABASE_|SUPABASE_|SMTP_|MAIL_|RESEND_|OPENROUTER_|LEGAL_CONTENT_|API_PROXY_SECRET$|CRON_SECRET$|ANIVAYA_|RENDER$)/.test(name))
     delete process.env[name];
@@ -18,6 +20,7 @@ Object.assign(process.env, {
   DATABASE_PATH: join(reviewRoot, "central.sqlite"),
   ANIVAYA_LIMITED_LAUNCH: "1",
   ANIVAYA_DEMO_ACCOUNTS: "1",
+  ANIVAYA_DEMO_PASSWORD: demoPassword || "",
   MAIL_PROVIDER: "disabled",
   REMINDERS_MODE: "disabled",
   MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),

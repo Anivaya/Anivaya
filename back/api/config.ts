@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import type { LegalContent } from "../../shared/legal.ts";
-import { limitedLaunch, testingPreview } from "./preview.ts";
+import { demoAccountsEnabled, limitedLaunch, testingPreview } from "./preview.ts";
 import { mailConfiguration } from "./mail-config.ts";
+import { demoPassword } from "./demo-config.ts";
 
 export function legalContent(): LegalContent | null {
   if (!process.env.LEGAL_CONTENT_PATH && !process.env.LEGAL_CONTENT_JSON) return null;
@@ -30,6 +31,7 @@ export function validateProductionConfig() {
   const preview = testingPreview();
   const limited = limitedLaunch();
   if (limited && preview) throw new Error("Public launch and testing preview are mutually exclusive.");
+  if (demoAccountsEnabled()) demoPassword();
   const restricted = preview || limited;
   const mail = process.env.MAIL_PROVIDER || "smtp";
   if (restricted && (mail !== "disabled" || process.env.REMINDERS_MODE !== "disabled"))

@@ -45,7 +45,7 @@ try {
   assert.equal((await request("/health")).status, 200);
   assert.equal((await request("/public/legal")).status, 200);
   assert.equal((await request("/dashboard")).status, 401);
-  assert.equal((await request("/auth/login", "POST", { email: "admin@anivaya.fr", password: "[REDACTED_DEMO_PASSWORD]" })).status, 401);
+  assert.equal((await request("/auth/login", "POST", { email: "admin@anivaya.fr", password: `Test-${randomBytes(24).toString("hex")}!` })).status, 401);
   const body = { name: "Smoke", email: "smoke@test.invalid", password: "Smoke-test-2026!", confirmPassword: "Smoke-test-2026!" };
   const registered = await request("/auth/register", "POST", body);
   assert.equal(registered.status, 201, await registered.clone().text());

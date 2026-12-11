@@ -6,10 +6,12 @@ import { emptyStateMode } from "../database/empty-state.ts";
 import { createApi } from "./app.ts";
 import { validateProductionConfig } from "./config.ts";
 import { demoAccountsEnabled } from "./preview.ts";
+import { demoPassword } from "./demo-config.ts";
 
 // Réglages locaux (SMTP, clé OpenRouter…) : fichier .env à la racine, jamais commité.
 const env = fileURLToPath(new URL("../../.env", import.meta.url));
 if (process.env.NODE_ENV !== "production" && existsSync(env)) process.loadEnvFile(env);
+if (process.env.NODE_ENV !== "production") demoPassword();
 validateProductionConfig();
 
 const database = openDatabase();
