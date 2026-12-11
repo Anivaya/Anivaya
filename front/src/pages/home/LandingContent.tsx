@@ -845,7 +845,7 @@ export default memo(function LandingContent({
                   <div className="phone__screen">
                     <img
                       className="app-capture"
-                      src="/images/home/carnet-milo.jpg"
+                      src="/images/home/carnet-demarrage-sans-ia.jpg"
                       alt={t("Carnet de santé numérique")}
                       width="390"
                       height="844"
